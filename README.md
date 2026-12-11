@@ -9,41 +9,67 @@ Wasla picks the right push channel for each device at runtime:
 | Device | Channel |
 |---|---|
 | Android with Google Play services | Firebase Cloud Messaging (FCM) |
-| Huawei (no Google services) | Huawei HMS Push Kit |
-| iPhone / iPad | Apple Push Notification service (APNs) |
+| Huawei / Honor without Google services | Huawei HMS Push Kit |
+| iPhone, iPad, Mac | Apple Push Notification service (APNs) |
 
-One Android build works on both Google Play and Huawei AppGallery.
+One Android build works on both Google Play and Huawei AppGallery. Every client returns the same
+registration, `{ "provider": "fcm" | "hms" | "apns", "token": "...", "env"?: "sandbox" | "production" }`,
+and every server SDK accepts it as-is.
 
 ## Packages
 
-| Package | Install | Folder |
+### In the app
+
+| Platform | Install | Folder |
 |---|---|---|
-| Flutter plugin | `flutter pub add wasla` | [`flutter/`](flutter/) |
-| Node.js server SDK | `npm install wasla` | [`server-node/`](server-node/) |
+| Flutter (Android, iOS, macOS) | `flutter pub add wasla` | [`flutter/`](flutter/) |
+| Android native (Kotlin / Java) | `implementation("com.github.TodiDigitalServices:wasla:v0.1.0")` via JitPack | [`android/`](android/) |
+| iOS / macOS native (Swift) | Swift Package Manager: `https://github.com/TodiDigitalServices/wasla` | [`apple/`](apple/) |
+
+### On your server
+
+| Language | Install | Folder |
+|---|---|---|
+| Node.js | `npm install wasla` | [`server-node/`](server-node/) |
+| PHP (Laravel, Symfony, plain PHP) | `composer require todi/wasla` | [`server-php/`](server-php/) |
 
 ## How it works
 
 ```dart
-// In the app
-final reg = await Wasla.init();          // { provider: "fcm" | "hms" | "apns", token: "..." }
-await myApi.saveDevice(reg);             // store it on your server
+// In the app (Flutter)
+final reg = await Wasla.init();          // { provider, token, env? }
+await myApi.saveDevice(reg.toJson());    // store it on your server
 Wasla.onMessage.listen((msg) { ... });
 Wasla.onOpened.listen((msg) { ... });
 ```
 
 ```js
-// On your server
+// On your server (Node.js)
 import { Wasla } from "wasla";
 const wasla = new Wasla({ fcm, hms, apns });   // your own credentials
 await wasla.send(device, { title: "Your order arrived", body: "..." });
 ```
 
+```php
+// On your server (PHP)
+$wasla = new Wasla(fcm: new FcmProvider('service-account.json'), hms: new HmsProvider($appId, $secret));
+$result = $wasla->send($device, ['title' => 'Your order arrived', 'body' => '...']);
+```
+
+## When you do not need Wasla
+
+If your app does not target Huawei devices, Firebase alone already covers Android and iOS. Wasla earns its
+place when you want Huawei users too, one Android build for both stores, or one server API for every provider.
+
 ## Roadmap
 
-- **v1:** Flutter (Android FCM + HMS, iOS APNs) and the Node.js server SDK
-- **Next:** macOS, Web Push
+- **v0.1:** Flutter (Android FCM + HMS, iOS + macOS APNs), native Android, native Swift, Node.js and PHP servers
+- **Next:** Web Push, background data handler in Dart
 - **Later:** React Native, HarmonyOS NEXT
 
-## License
+## License and attribution
 
-Apache-2.0 · Made by [Todi](https://github.com/TodiDigitalServices)
+Apache-2.0. Free for commercial and personal use. If you ship Wasla, keep the [NOTICE](NOTICE) file's credit
+in your open-source licenses screen or documentation, as the license requires.
+
+Made by [Todi](https://github.com/TodiDigitalServices).

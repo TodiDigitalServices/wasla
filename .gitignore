@@ -18,3 +18,11 @@ GoogleService-Info.plist
 **/.idea/
 *.iml
 server-node/dist/
+**/.kotlin/
+**/.gradle/
+.build/
+.swiftpm/
+xcuserdata/
+server-php/vendor/
+server-php/composer.lock
+server-php/.phpunit.cache/

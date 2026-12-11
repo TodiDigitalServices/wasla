@@ -1,0 +1,39 @@
+{
+    "name": "todi/wasla",
+    "description": "Send push notifications to Android (FCM), Huawei (Push Kit) and Apple (APNs) devices from one PHP API.",
+    "type": "library",
+    "license": "Apache-2.0",
+    "keywords": [
+        "push",
+        "push-notifications",
+        "fcm",
+        "firebase",
+        "huawei",
+        "hms",
+        "apns",
+        "notifications"
+    ],
+    "homepage": "https://github.com/TodiDigitalServices/wasla",
+    "authors": [
+        {
+            "name": "Todi Digital Services",
+            "homepage": "https://github.com/TodiDigitalServices"
+        }
+    ],
+    "require": {
+        "php": ">=8.1",
+        "ext-curl": "*",
+        "ext-json": "*",
+        "ext-openssl": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "Todi\\Wasla\\": "server-php/src/"
+        }
+    },
+    "support": {
+        "issues": "https://github.com/TodiDigitalServices/wasla/issues",
+        "source": "https://github.com/TodiDigitalServices/wasla"
+    },
+    "readme": "server-php/README.md"
+}

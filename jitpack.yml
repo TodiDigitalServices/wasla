@@ -1,0 +1,6 @@
+# Builds the native Android library in android/ for JitPack:
+#   implementation("com.github.TodiDigitalServices:wasla:<tag>")
+jdk:
+  - openjdk17
+install:
+  - cd android && echo "sdk.dir=$ANDROID_HOME" > local.properties && ./gradlew :wasla:publishReleasePublicationToMavenLocal

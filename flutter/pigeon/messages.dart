@@ -10,7 +10,10 @@ import 'package:pigeon/pigeon.dart';
     dartOut: 'lib/src/messages.g.dart',
     kotlinOut: 'android/src/main/kotlin/com/todi/wasla/Messages.g.kt',
     kotlinOptions: KotlinOptions(package: 'com.todi.wasla'),
-    swiftOut: ['ios/wasla/Sources/wasla/Messages.g.swift'],
+    swiftOut: [
+      'ios/wasla/Sources/wasla/Messages.g.swift',
+      'macos/wasla/Sources/wasla/Messages.g.swift',
+    ],
   ),
 )
 /// The push channel used on this device.

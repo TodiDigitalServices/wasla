@@ -5,6 +5,10 @@ homepage: https://github.com/TodiDigitalServices/wasla
 repository: https://github.com/TodiDigitalServices/wasla/tree/main/flutter
 issue_tracker: https://github.com/TodiDigitalServices/wasla/issues
 topics: [push-notifications, fcm, huawei, apns, notifications]
+platforms:
+  android:
+  ios:
+  macos:
 
 environment:
   sdk: ^3.14.0
@@ -43,6 +47,8 @@ flutter:
         package: com.todi.wasla
         pluginClass: WaslaPlugin
       ios:
+        pluginClass: WaslaPlugin
+      macos:
         pluginClass: WaslaPlugin
 
   # To add assets to your plugin package, add an assets section, like this:

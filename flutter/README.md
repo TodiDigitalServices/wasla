@@ -6,7 +6,7 @@
 |---|---|
 | Android with Google Play services | Firebase Cloud Messaging (FCM) |
 | Huawei / Honor without Google services | Huawei HMS Push Kit |
-| iPhone / iPad | APNs, directly (no Firebase needed on iOS) |
+| iPhone / iPad / Mac | APNs, directly (no Firebase needed) |
 
 One Android build works on **Google Play and Huawei AppGallery**. Send from your own server with the
 [`wasla` Node.js SDK](https://www.npmjs.com/package/wasla): no third-party service sits between you and your users.
@@ -96,6 +96,15 @@ to pick the APNs host.
 Wasla sets itself as the `UNUserNotificationCenter` delegate. If another plugin also does, only one of them receives
 taps.
 
+### macOS (APNs)
+
+1. In Xcode, open `macos/Runner.xcworkspace`, select your team and add the **Push Notifications** capability.
+2. That is all: Wasla handles the APNs callbacks itself. If your `AppDelegate` already implements
+   `application(_:didRegisterForRemoteNotificationsWithDeviceToken:)`, call
+   `WaslaPlugin.didRegister(deviceToken:)` from it.
+
+Without a team and the capability, `Wasla.init()` returns an error saying the app has no push entitlement.
+
 ## What to expect
 
 * **Visible notifications are reliable** on every platform, even when the app is closed.
@@ -106,4 +115,7 @@ taps.
 
 ## License
 
-Apache-2.0 · Made by [Todi](https://github.com/TodiDigitalServices)
+Apache-2.0 · Made by [Todi](https://github.com/TodiDigitalServices). If you ship Wasla, keep the credit from
+[NOTICE](NOTICE) in your app's open-source licenses screen, as the license requires.
+
+Server SDKs: [Node.js](https://www.npmjs.com/package/wasla) and [PHP](https://packagist.org/packages/todi/wasla).

@@ -9,7 +9,11 @@ import 'dart:typed_data' show Float64List, Int32List, Int64List;
 import 'package:flutter/services.dart';
 import 'package:meta/meta.dart' show immutable, protected, visibleForTesting;
 
-Object? _extractReplyValueOrThrow(List<Object?>? replyList, String channelName, {required bool isNullValid}) {
+Object? _extractReplyValueOrThrow(
+    List<Object?>? replyList,
+    String channelName, {
+    required bool isNullValid,
+}) {
   if (replyList == null) {
     throw PlatformException(
       code: 'channel-error',
@@ -30,6 +34,7 @@ Object? _extractReplyValueOrThrow(List<Object?>? replyList, String channelName, 
   return replyList.firstOrNull;
 }
 
+
 List<Object?> wrapResponse({Object? result, PlatformException? error, bool empty = false}) {
   if (empty) {
     return <Object?>[];
@@ -39,7 +44,6 @@ List<Object?> wrapResponse({Object? result, PlatformException? error, bool empty
   }
   return <Object?>[error.code, error.message, error.details];
 }
-
 bool _deepEquals(Object? a, Object? b) {
   if (identical(a, b)) {
     return true;
@@ -51,7 +55,9 @@ bool _deepEquals(Object? a, Object? b) {
     return a == b;
   }
   if (a is List && b is List) {
-    return a.length == b.length && a.indexed.every(((int, dynamic) item) => _deepEquals(item.$2, b[item.$1]));
+    return a.length == b.length &&
+        a.indexed
+            .every(((int, dynamic) item) => _deepEquals(item.$2, b[item.$1]));
   }
   if (a is Map && b is Map) {
     if (a.length != b.length) {
@@ -100,13 +106,28 @@ int _deepHash(Object? value) {
   return value.hashCode;
 }
 
-/// The push channel used on this device.
-enum PushProvider { fcm, hms, apns, none }
 
-enum PermissionState { granted, denied, notDetermined, provisional }
+/// The push channel used on this device.
+enum PushProvider {
+  fcm,
+  hms,
+  apns,
+  none;
+}
+
+enum PermissionState {
+  granted,
+  denied,
+  notDetermined,
+  provisional;
+}
 
 class RegistrationData {
-  RegistrationData({required this.provider, required this.token, this.env});
+  RegistrationData({
+    required this.provider,
+    required this.token,
+    this.env,
+  });
 
   PushProvider provider;
 
@@ -116,12 +137,15 @@ class RegistrationData {
   String? env;
 
   List<Object?> _toList() {
-    return <Object?>[provider, token, env];
+    return <Object?>[
+      provider,
+      token,
+      env,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static RegistrationData decode(Object result) {
     result as List<Object?>;
@@ -141,9 +165,7 @@ class RegistrationData {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(provider, other.provider) &&
-        _deepEquals(token, other.token) &&
-        _deepEquals(env, other.env);
+    return _deepEquals(provider, other.provider) && _deepEquals(token, other.token) && _deepEquals(env, other.env);
   }
 
   @override
@@ -157,7 +179,13 @@ class RegistrationData {
 }
 
 class MessageData {
-  MessageData({required this.provider, this.id, this.title, this.body, required this.data});
+  MessageData({
+    required this.provider,
+    this.id,
+    this.title,
+    this.body,
+    required this.data,
+  });
 
   PushProvider provider;
 
@@ -170,12 +198,17 @@ class MessageData {
   Map<String, String> data;
 
   List<Object?> _toList() {
-    return <Object?>[provider, id, title, body, data];
+    return <Object?>[
+      provider,
+      id,
+      title,
+      body,
+      data,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static MessageData decode(Object result) {
     result as List<Object?>;
@@ -197,11 +230,7 @@ class MessageData {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(provider, other.provider) &&
-        _deepEquals(id, other.id) &&
-        _deepEquals(title, other.title) &&
-        _deepEquals(body, other.body) &&
-        _deepEquals(data, other.data);
+    return _deepEquals(provider, other.provider) && _deepEquals(id, other.id) && _deepEquals(title, other.title) && _deepEquals(body, other.body) && _deepEquals(data, other.data);
   }
 
   @override
@@ -215,7 +244,10 @@ class MessageData {
 }
 
 class InitOptions {
-  InitOptions({required this.requestPermission, required this.showInForeground});
+  InitOptions({
+    required this.requestPermission,
+    required this.showInForeground,
+  });
 
   bool requestPermission;
 
@@ -224,16 +256,21 @@ class InitOptions {
   bool showInForeground;
 
   List<Object?> _toList() {
-    return <Object?>[requestPermission, showInForeground];
+    return <Object?>[
+      requestPermission,
+      showInForeground,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static InitOptions decode(Object result) {
     result as List<Object?>;
-    return InitOptions(requestPermission: result[0]! as bool, showInForeground: result[1]! as bool);
+    return InitOptions(
+      requestPermission: result[0]! as bool,
+      showInForeground: result[1]! as bool,
+    );
   }
 
   @override
@@ -245,8 +282,7 @@ class InitOptions {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(requestPermission, other.requestPermission) &&
-        _deepEquals(showInForeground, other.showInForeground);
+    return _deepEquals(requestPermission, other.requestPermission) && _deepEquals(showInForeground, other.showInForeground);
   }
 
   @override
@@ -259,6 +295,7 @@ class InitOptions {
   }
 }
 
+
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
   @override
@@ -266,19 +303,19 @@ class _PigeonCodec extends StandardMessageCodec {
     if (value is int) {
       buffer.putUint8(4);
       buffer.putInt64(value);
-    } else if (value is PushProvider) {
+    }    else if (value is PushProvider) {
       buffer.putUint8(129);
       writeValue(buffer, value.index);
-    } else if (value is PermissionState) {
+    }    else if (value is PermissionState) {
       buffer.putUint8(130);
       writeValue(buffer, value.index);
-    } else if (value is RegistrationData) {
+    }    else if (value is RegistrationData) {
       buffer.putUint8(131);
       writeValue(buffer, value.encode());
-    } else if (value is MessageData) {
+    }    else if (value is MessageData) {
       buffer.putUint8(132);
       writeValue(buffer, value.encode());
-    } else if (value is InitOptions) {
+    }    else if (value is InitOptions) {
       buffer.putUint8(133);
       writeValue(buffer, value.encode());
     } else {
@@ -312,19 +349,22 @@ class WaslaHostApi {
   /// Constructor for [WaslaHostApi]. The [binaryMessenger] named argument is
   /// available for dependency injection. If it is left null, the default
   /// BinaryMessenger will be used which routes to the host platform.
-  WaslaHostApi({BinaryMessenger? binaryMessenger, String messageChannelSuffix = ''})
-    : pigeonVar_binaryMessenger = binaryMessenger,
-      pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+  WaslaHostApi({
+      BinaryMessenger? binaryMessenger, 
+      String messageChannelSuffix = '', 
+      })
+      : pigeonVar_binaryMessenger = binaryMessenger,
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
 
   final BinaryMessenger? pigeonVar_binaryMessenger;
   static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
 
   final String pigeonVar_messageChannelSuffix;
 
+
   /// Picks the provider for this device without registering.
   Future<PushProvider> detectProvider() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.wasla.WaslaHostApi.detectProvider$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.wasla.WaslaHostApi.detectProvider$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -333,18 +373,18 @@ class WaslaHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as PushProvider;
   }
 
   /// Asks for permission (if requested), registers with the provider and
   /// returns the token. Returns null when no provider is available.
   Future<RegistrationData?> initialize(InitOptions options) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.wasla.WaslaHostApi.initialize$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.wasla.WaslaHostApi.initialize$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -353,16 +393,16 @@ class WaslaHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[options]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
     return pigeonVar_replyValue as RegistrationData?;
   }
 
   Future<PermissionState> requestPermission() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.wasla.WaslaHostApi.requestPermission$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.wasla.WaslaHostApi.requestPermission$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -371,17 +411,17 @@ class WaslaHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as PermissionState;
   }
 
   /// The notification the user tapped to launch the app, if any. Consumed once.
   Future<MessageData?> takeInitialMessage() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.wasla.WaslaHostApi.takeInitialMessage$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.wasla.WaslaHostApi.takeInitialMessage$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -390,16 +430,16 @@ class WaslaHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
     return pigeonVar_replyValue as MessageData?;
   }
 
   Future<void> deleteToken() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.wasla.WaslaHostApi.deleteToken$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.wasla.WaslaHostApi.deleteToken$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -407,7 +447,12 @@ class WaslaHostApi {
     );
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
-    _extractReplyValueOrThrow(pigeonVar_replyList, pigeonVar_channelName, isNullValid: true);
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 }
 
@@ -421,18 +466,16 @@ abstract class WaslaFlutterApi {
 
   void onOpened(MessageData message);
 
-  static void setUp(
-    WaslaFlutterApi? api, {
-    BinaryMessenger? binaryMessenger,
+  static void setUp(WaslaFlutterApi? api, {
+    BinaryMessenger? binaryMessenger, 
     String messageChannelSuffix = '',
-  }) {
+  }) 
+{
     messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
     {
       final pigeonVar_channel = BasicMessageChannel<Object?>(
-        'dev.flutter.pigeon.wasla.WaslaFlutterApi.onToken$messageChannelSuffix',
-        pigeonChannelCodec,
-        binaryMessenger: binaryMessenger,
-      );
+          'dev.flutter.pigeon.wasla.WaslaFlutterApi.onToken$messageChannelSuffix', pigeonChannelCodec,
+          binaryMessenger: binaryMessenger);
       if (api == null) {
         pigeonVar_channel.setMessageHandler(null);
       } else {
@@ -444,20 +487,16 @@ abstract class WaslaFlutterApi {
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);
-          } catch (e) {
-            return wrapResponse(
-              error: PlatformException(code: 'error', message: e.toString()),
-            );
+          }          catch (e) {
+            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
           }
         });
       }
     }
     {
       final pigeonVar_channel = BasicMessageChannel<Object?>(
-        'dev.flutter.pigeon.wasla.WaslaFlutterApi.onMessage$messageChannelSuffix',
-        pigeonChannelCodec,
-        binaryMessenger: binaryMessenger,
-      );
+          'dev.flutter.pigeon.wasla.WaslaFlutterApi.onMessage$messageChannelSuffix', pigeonChannelCodec,
+          binaryMessenger: binaryMessenger);
       if (api == null) {
         pigeonVar_channel.setMessageHandler(null);
       } else {
@@ -469,20 +508,16 @@ abstract class WaslaFlutterApi {
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);
-          } catch (e) {
-            return wrapResponse(
-              error: PlatformException(code: 'error', message: e.toString()),
-            );
+          }          catch (e) {
+            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
           }
         });
       }
     }
     {
       final pigeonVar_channel = BasicMessageChannel<Object?>(
-        'dev.flutter.pigeon.wasla.WaslaFlutterApi.onOpened$messageChannelSuffix',
-        pigeonChannelCodec,
-        binaryMessenger: binaryMessenger,
-      );
+          'dev.flutter.pigeon.wasla.WaslaFlutterApi.onOpened$messageChannelSuffix', pigeonChannelCodec,
+          binaryMessenger: binaryMessenger);
       if (api == null) {
         pigeonVar_channel.setMessageHandler(null);
       } else {
@@ -494,10 +529,8 @@ abstract class WaslaFlutterApi {
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);
-          } catch (e) {
-            return wrapResponse(
-              error: PlatformException(code: 'error', message: e.toString()),
-            );
+          }          catch (e) {
+            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
           }
         });
       }
