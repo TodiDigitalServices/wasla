@@ -184,7 +184,7 @@ STRING = r'"""[\s\S]*?"""|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\''
 
 def _token_re(lang: str) -> re.Pattern[str]:
     if lang == "xml":
-        return re.compile(r'(?P<c><!--[\s\S]*?-->)|(?P<s>"[^"\n]*")|(?P<k></?[\w:.-]+|/?>)|(?P<a>[\w:.-]+(?==))')
+        return re.compile(r'(?P<c><!--[\s\S]*?--!?>)|(?P<s>"[^"\n]*")|(?P<k></?[\w:.-]+|/?>)|(?P<a>[\w:.-]+(?==))')
     if lang == "json":
         return re.compile(r'(?P<a>"(?:\\.|[^"\\])*"(?=\s*:))|(?P<s>"(?:\\.|[^"\\])*")|(?P<n>-?\b\d+(?:\.\d+)?\b)'
                           r'|(?P<w>\b[a-z]+\b)')

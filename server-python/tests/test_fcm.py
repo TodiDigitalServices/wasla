@@ -1,6 +1,6 @@
 import asyncio
 import json
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs, urlparse
 
 import pytest
 from cryptography.hazmat.primitives import hashes
@@ -170,7 +170,7 @@ def test_401_drops_the_cached_access_token():
     first, second = asyncio.run(run())
     assert first.error == "UNAUTHENTICATED"
     assert second.ok is True
-    sends = [c for c in http.calls if "fcm.googleapis.com" in c.url]
+    sends = [c for c in http.calls if urlparse(c.url).hostname == "fcm.googleapis.com"]
     assert [c.headers["authorization"] for c in sends] == ["Bearer old", "Bearer new"]
 
 
@@ -194,7 +194,7 @@ def test_refreshes_the_access_token_before_it_expires(monkeypatch):
         await fcm.send({"provider": "fcm", "token": "t"}, {"title": "x"})
 
     asyncio.run(run())
-    sends = [c for c in http.calls if "fcm.googleapis.com" in c.url]
+    sends = [c for c in http.calls if urlparse(c.url).hostname == "fcm.googleapis.com"]
     assert [c.headers["authorization"] for c in sends] == ["Bearer one", "Bearer two"]
 
 
