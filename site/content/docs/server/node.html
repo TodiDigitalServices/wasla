@@ -1,0 +1,207 @@
+<p class="lead">[[`@todiai/wasla` sends one push message to Firebase Cloud Messaging, Huawei Push Kit or Apple APNs from Node.js, based on the device the app registered. It has zero runtime dependencies and never throws for delivery problems: every send resolves to a result that tells you whether the token is dead.||مكتبة `@todiai/wasla` ترسل الإشعار من Node.js إلى Firebase Cloud Messaging أو Huawei Push Kit أو Apple APNs حسب الجهاز الذي سجّله التطبيق. لا تعتمد على أي حزم خارجية، ولا ترمي استثناءً عند فشل التوصيل: كل إرسال يرجع نتيجة تخبرك إن كان التوكن قد مات.]]</p>
+
+<h2>[[Requirements||المتطلبات]]</h2>
+<ul>
+  <li>[[Node.js 20 or newer (it uses the built-in `fetch`, `node:http2` and `node:crypto`).||Node.js 20 أو أحدث (تستخدم `fetch` و`node:http2` و`node:crypto` المدمجة).]]</li>
+  <li>[[No runtime dependencies. ES modules and TypeScript types are included.||بدون اعتماديات وقت التشغيل. تأتي مع ES modules وتعريفات TypeScript.]]</li>
+  <li>[[Credentials for the providers you use: <a href="/docs/setup/firebase/">Firebase</a>, <a href="/docs/setup/huawei/">Huawei</a>, <a href="/docs/setup/apple/">Apple</a>.||مفاتيح الخدمات التي تستخدمها: <a href="/docs/setup/firebase/">Firebase</a> و<a href="/docs/setup/huawei/">هواوي</a> و<a href="/docs/setup/apple/">أبل</a>.]]</li>
+</ul>
+
+<h2>[[Install||التثبيت]]</h2>
+<install>npm install @todiai/wasla</install>
+
+<h2>[[Configure the providers||إعداد الخدمات]]</h2>
+<p>[[Create one `Wasla` instance when your process starts. Configure only the providers you use; at least one is required.||أنشئ نسخة واحدة من `Wasla` عند بدء التشغيل. أعدّ الخدمات التي تستخدمها فقط، ويلزم وجود خدمة واحدة على الأقل.]]</p>
+
+<code-block lang="js" title="push.js">
+import { Wasla } from "@todiai/wasla";
+
+export const wasla = new Wasla({
+  // Firebase: Project settings > Service accounts > Generate new private key
+  fcm: { serviceAccount: "./firebase-service-account.json" },
+
+  // Huawei: AppGallery Connect > Project settings > App information
+  hms: { appId: process.env.HMS_APP_ID, appSecret: process.env.HMS_APP_SECRET },
+
+  // Apple: developer.apple.com > Keys > a key with APNs enabled
+  apns: {
+    key: "./AuthKey_ABC123DEFG.p8",
+    keyId: "ABC123DEFG",
+    teamId: "TEAM123456",
+    bundleId: "com.example.app",
+  },
+});
+</code-block>
+
+<h3>[[FCM options||خيارات FCM]]</h3>
+<div class="tablewrap"><table>
+  <thead><tr><th>[[Option||الخيار]]</th><th>[[Type||النوع]]</th><th>[[Meaning||المعنى]]</th></tr></thead>
+  <tbody>
+    <tr><td>`serviceAccount`</td><td>`ServiceAccount | string`</td><td>[[The service account: the parsed JSON object, the JSON string, or a path to the file. Must contain `project_id`, `client_email` and `private_key`.||حساب الخدمة: كائن JSON بعد قراءته، أو نص JSON، أو مسار الملف. يجب أن يحتوي `project_id` و`client_email` و`private_key`.]]</td></tr>
+    <tr><td>`fetch`</td><td>`FetchLike`</td><td>[[Optional. Replaces `globalThis.fetch`, for tests or a custom HTTP stack.||اختياري. بديل لـ `globalThis.fetch` للاختبارات أو لطبقة HTTP خاصة.]]</td></tr>
+  </tbody>
+</table></div>
+
+<h3>[[Huawei options||خيارات هواوي]]</h3>
+<div class="tablewrap"><table>
+  <thead><tr><th>[[Option||الخيار]]</th><th>[[Type||النوع]]</th><th>[[Meaning||المعنى]]</th></tr></thead>
+  <tbody>
+    <tr><td>`appId`</td><td>`string`</td><td>[[AppGallery Connect app id (also the OAuth client id).||معرّف التطبيق في AppGallery Connect (وهو أيضًا OAuth client id).]]</td></tr>
+    <tr><td>`appSecret`</td><td>`string`</td><td>[[AppGallery Connect app secret (OAuth client secret).||سر التطبيق في AppGallery Connect (OAuth client secret).]]</td></tr>
+    <tr><td>`tokenUrl`</td><td>`string`</td><td>[[Optional. Defaults to `https://oauth-login.cloud.huawei.com/oauth2/v3/token`.||اختياري. القيمة الافتراضية `https://oauth-login.cloud.huawei.com/oauth2/v3/token`.]]</td></tr>
+    <tr><td>`apiBase`</td><td>`string`</td><td>[[Optional. Defaults to `https://push-api.cloud.huawei.com`; set it for a regional endpoint.||اختياري. القيمة الافتراضية `https://push-api.cloud.huawei.com`، وغيّرها لاستخدام نقطة إقليمية.]]</td></tr>
+    <tr><td>`fetch`</td><td>`FetchLike`</td><td>[[Optional. Replaces `globalThis.fetch`.||اختياري. بديل لـ `globalThis.fetch`.]]</td></tr>
+  </tbody>
+</table></div>
+
+<h3>[[APNs options||خيارات APNs]]</h3>
+<div class="tablewrap"><table>
+  <thead><tr><th>[[Option||الخيار]]</th><th>[[Type||النوع]]</th><th>[[Meaning||المعنى]]</th></tr></thead>
+  <tbody>
+    <tr><td>`key`</td><td>`string`</td><td>[[The `.p8` key: its PEM contents or a path to the file.||مفتاح `.p8`: محتواه بصيغة PEM أو مسار الملف.]]</td></tr>
+    <tr><td>`keyId`</td><td>`string`</td><td>[[The 10-character Key ID shown next to the key in the Apple Developer portal.||الـ Key ID المكوّن من 10 حروف والظاهر بجانب المفتاح في بوابة Apple Developer.]]</td></tr>
+    <tr><td>`teamId`</td><td>`string`</td><td>[[Your 10-character Apple Developer Team ID.||الـ Team ID الخاص بحسابك في Apple Developer (10 حروف).]]</td></tr>
+    <tr><td>`bundleId`</td><td>`string`</td><td>[[The app's bundle id, sent as `apns-topic`.||الـ bundle id الخاص بالتطبيق، ويُرسل في `apns-topic`.]]</td></tr>
+    <tr><td>`production`</td><td>`boolean`</td><td>[[Default environment for devices that do not send `env`. Defaults to `true` (production).||البيئة الافتراضية للأجهزة التي لا ترسل `env`. القيمة الافتراضية `true` (production).]]</td></tr>
+    <tr><td>`transport`</td><td>`ApnsTransport`</td><td>[[Optional. Replaces the pooled HTTP/2 connection (tests, proxies).||اختياري. بديل لاتصال HTTP/2 المشترك (للاختبارات أو الـ proxy).]]</td></tr>
+    <tr><td>`hosts`</td><td>`{ production?, sandbox? }`</td><td>[[Optional. Override the APNs hosts, for example a local mock server.||اختياري. لتغيير عناوين APNs، مثلًا لسيرفر محاكاة محلي.]]</td></tr>
+  </tbody>
+</table></div>
+
+<div class="callout warn"><p>[[<b>Keep credentials out of git.</b> Load the service account and the `.p8` key from a secrets directory or environment variables. Both `serviceAccount` and `key` accept the file contents, so you can pass `process.env.FIREBASE_SERVICE_ACCOUNT` directly.||<b>لا تضع المفاتيح في git.</b> حمّل حساب الخدمة ومفتاح `.p8` من مجلد أسرار أو من متغيرات البيئة. الخياران `serviceAccount` و`key` يقبلان محتوى الملف نفسه، فيمكنك تمرير `process.env.FIREBASE_SERVICE_ACCOUNT` مباشرة.]]</p></div>
+
+<h2>[[Receive the device from the app||استقبال الجهاز من التطبيق]]</h2>
+<p>[[The app sends `{ provider, token, env? }`. Store it as it is, next to the user. The same token can come back after a refresh, so upsert on the token.||يرسل التطبيق `{ provider, token, env? }`. احفظه كما هو مع المستخدم. قد يصل نفس التوكن مرة أخرى بعد التحديث، لذلك استخدم upsert على التوكن.]]</p>
+
+<code-block lang="js" title="routes/devices.js (Express)">
+app.post("/devices", requireUser, async (req, res) => {
+  const { provider, token, env } = req.body;
+  if (!["fcm", "hms", "apns"].includes(provider) || typeof token !== "string") {
+    return res.status(400).json({ error: "bad registration" });
+  }
+  await db.devices.upsert({ token }, { userId: req.user.id, provider, token, env: env ?? null });
+  res.sendStatus(204);
+});
+</code-block>
+
+<h2>[[Send to one device||الإرسال إلى جهاز واحد]]</h2>
+<code-block lang="js" hl="3-7">
+const device = await db.devices.findOne({ userId });   // { provider, token, env? }
+
+const result = await wasla.send(device, {
+  title: "Your order arrived",
+  body: "Tap to rate the delivery",
+  data: { orderId: "1234", screen: "order" },
+});
+
+if (result.ok) console.log("sent", result.id);
+else if (result.invalidToken) await db.devices.delete({ token: device.token });
+else console.warn(result.provider, result.error, result.detail);
+</code-block>
+
+<p>[[`send(device, message)` resolves to a `SendResult`. It does not throw for delivery problems: an unknown provider resolves to `{ ok: false, error: "PROVIDER_NOT_CONFIGURED" }`, and an unexpected exception to `error: "UNEXPECTED_ERROR"`.||الدالة `send(device, message)` ترجع `SendResult` ولا ترمي استثناءً عند فشل التوصيل: الخدمة غير المُعدّة ترجع `{ ok: false, error: "PROVIDER_NOT_CONFIGURED" }`، والاستثناء غير المتوقع يرجع `error: "UNEXPECTED_ERROR"`.]]</p>
+
+<code-block lang="ts" title="SendResult">
+interface SendResult {
+  ok: boolean;
+  provider: "fcm" | "hms" | "apns";
+  token: string;
+  id?: string;          // the provider's message id
+  error?: string;       // provider error code or reason, when ok is false
+  detail?: string;      // human readable detail
+  invalidToken: boolean; // true: delete this device
+  status?: number;      // HTTP status, when there was one
+}
+</code-block>
+
+<h2>[[Send to many devices||الإرسال إلى أجهزة كثيرة]]</h2>
+<p>[[`sendMany` sends the same message to many devices, mixed providers allowed. It runs 50 requests at once by default and keeps the results in the order of `devices`.||الدالة `sendMany` ترسل نفس الرسالة إلى أجهزة كثيرة، ويمكن خلط الخدمات. تشغّل 50 طلبًا في نفس الوقت افتراضيًا، وترجع النتائج بنفس ترتيب `devices`.]]</p>
+
+<code-block lang="js">
+import { invalidTokens } from "@todiai/wasla";
+
+const devices = await db.devices.find({ topic: "sales" });
+const results = await wasla.sendMany(devices, { title: "Flash sale", body: "50% off today" }, { concurrency: 20 });
+
+await db.devices.deleteMany({ token: { $in: invalidTokens(results) } });
+const failed = results.filter((r) => !r.ok && !r.invalidToken);
+</code-block>
+
+<h2>[[Message fields||حقول الرسالة]]</h2>
+<p>[[Every field is optional. See the <a href="/docs/reference/message/">message reference</a> for how each one maps to FCM, Huawei and APNs.||كل الحقول اختيارية. راجع <a href="/docs/reference/message/">مرجع الرسالة</a> لترى كيف يتحول كل حقل في FCM وهواوي وAPNs.]]</p>
+<div class="tablewrap"><table>
+  <thead><tr><th>[[Field||الحقل]]</th><th>[[Meaning||المعنى]]</th></tr></thead>
+  <tbody>
+    <tr><td>`title`, `body`</td><td>[[The visible notification.||الإشعار المرئي.]]</td></tr>
+    <tr><td>`data`</td><td>[[`Record<string, string>` delivered to the app. Values must be strings.||قيم `Record<string, string>` تصل إلى التطبيق، ويجب أن تكون نصوصًا.]]</td></tr>
+    <tr><td>`image`</td><td>[[Image URL (FCM and Huawei; iOS needs a notification service extension).||رابط صورة (FCM وهواوي؛ iOS يحتاج notification service extension).]]</td></tr>
+    <tr><td>`sound`</td><td>[[`"default"` or a bundled sound name.||`"default"` أو اسم صوت موجود داخل التطبيق.]]</td></tr>
+    <tr><td>`badge`</td><td>[[iOS badge count.||رقم الشارة على أيقونة iOS.]]</td></tr>
+    <tr><td>`silent`</td><td>[[Data-only, no visible notification. Best effort.||بيانات فقط بدون إشعار مرئي. غير مضمون الوصول.]]</td></tr>
+    <tr><td>`priority`</td><td>[[`"high"` (default for visible) or `"normal"` (default for silent).||`"high"` (افتراضي للمرئي) أو `"normal"` (افتراضي للصامت).]]</td></tr>
+    <tr><td>`ttl`</td><td>[[Seconds to keep the message while the device is offline.||عدد الثواني التي تُحفظ فيها الرسالة إذا كان الجهاز غير متصل.]]</td></tr>
+    <tr><td>`collapseKey`</td><td>[[Newer messages with the same key replace older ones.||الرسائل الأحدث بنفس المفتاح تحل محل الأقدم.]]</td></tr>
+    <tr><td>`channelId`</td><td>[[Android notification channel (FCM and Huawei).||قناة إشعارات أندرويد (FCM وهواوي).]]</td></tr>
+    <tr><td>`overrides`</td><td>[[Raw fields merged into the request: `{ fcm, hms, apns: { headers, payload } }`.||حقول خام تُدمج في الطلب: `{ fcm, hms, apns: { headers, payload } }`.]]</td></tr>
+  </tbody>
+</table></div>
+
+<h2>[[Reuse one instance and close it||استخدم نسخة واحدة وأغلقها]]</h2>
+<p>[[Each provider caches its OAuth access token (FCM, Huawei) or its signed provider token (APNs, refreshed every 50 minutes), and APNs keeps one HTTP/2 connection per environment. Create the instance once and share it. `configured` lists the providers it can send to.||كل خدمة تحتفظ بتوكن OAuth (FCM وهواوي) أو بتوكن APNs الموقّع (يُجدد كل 50 دقيقة)، وAPNs تحتفظ باتصال HTTP/2 واحد لكل بيئة. أنشئ النسخة مرة واحدة وشاركها. الخاصية `configured` تعرض الخدمات المتاحة.]]</p>
+<code-block lang="js">
+console.log(wasla.configured);          // ["fcm", "hms", "apns"]
+
+process.on("SIGTERM", async () => {
+  await wasla.close();                  // closes the APNs HTTP/2 connections
+  process.exit(0);
+});
+</code-block>
+<p>[[The APNs connections are unref'd while idle, so a short script can also exit without calling `close()`.||اتصالات APNs لا تمنع العملية من الانتهاء وهي خاملة، لذلك يمكن للسكريبت القصير أن ينتهي حتى بدون `close()`.]]</p>
+
+<h2>[[Custom providers||خدمات مخصصة]]</h2>
+<p>[[Pass objects that implement `PushProvider` in `providers`. A custom provider with the same `name` replaces the built-in one, which is handy for test doubles.||مرّر كائنات تطبّق `PushProvider` في الخيار `providers`. الخدمة المخصصة التي تحمل نفس `name` تحل محل الخدمة المدمجة، وهذا مفيد في الاختبارات.]]</p>
+<code-block lang="ts">
+import { Wasla, type PushProvider } from "@todiai/wasla";
+
+const fakeFcm: PushProvider = {
+  name: "fcm",
+  async send(device, message) {
+    sent.push({ device, message });
+    return { ok: true, provider: "fcm", token: device.token, invalidToken: false, id: "test" };
+  },
+};
+
+const wasla = new Wasla({ providers: [fakeFcm] });
+</code-block>
+
+<h2>[[Testing without the network||الاختبار بدون شبكة]]</h2>
+<p>[[`FcmProvider` and `HmsProvider` accept a `fetch` function, and `ApnsProvider` accepts a `transport`. The provider classes are exported, so you can also call `buildRequest` to check the exact JSON Wasla would send.||تقبل `FcmProvider` و`HmsProvider` دالة `fetch`، وتقبل `ApnsProvider` خيار `transport`. الأصناف مُصدّرة، فيمكنك أيضًا استدعاء `buildRequest` لترى الـ JSON الذي سترسله Wasla بالضبط.]]</p>
+<code-block lang="js">
+import { ApnsProvider } from "@todiai/wasla";
+
+const apns = new ApnsProvider({
+  key: process.env.APNS_P8, keyId: "ABC123DEFG", teamId: "TEAM123456", bundleId: "com.example.app",
+  transport: async (env, path, headers, body) => ({ status: 200, headers: { "apns-id": "test-id" }, body: "" }),
+});
+
+console.log(apns.buildRequest({ title: "Hi", badge: 1 }));
+// { headers: { "apns-topic": "com.example.app", "apns-push-type": "alert", "apns-priority": "10" },
+//   payload: { aps: { alert: { title: "Hi" }, badge: 1 } } }
+</code-block>
+<p>[[To send a real test push from the command line, see <a href="/docs/guides/testing/">Testing pushes</a>.||لإرسال إشعار تجريبي حقيقي من سطر الأوامر، راجع <a href="/docs/guides/testing/">اختبار الإشعارات</a>.]]</p>
+
+<h2>[[Troubleshooting||حل المشكلات]]</h2>
+<div class="tablewrap"><table>
+  <thead><tr><th>[[Symptom||العَرَض]]</th><th>[[Cause and fix||السبب والحل]]</th></tr></thead>
+  <tbody>
+    <tr><td>`wasla: configure at least one of fcm, hms or apns`</td><td>[[The constructor got no provider. Pass at least one of `fcm`, `hms`, `apns` or `providers`.||لم يحصل الـ constructor على أي خدمة. مرّر واحدة على الأقل من `fcm` أو `hms` أو `apns` أو `providers`.]]</td></tr>
+    <tr><td>`wasla: FCM service account needs project_id, client_email and private_key`</td><td>[[The file is not a service account (for example it is `google-services.json`). Download a key from Project settings, Service accounts.||الملف ليس حساب خدمة (مثلًا هو `google-services.json`). نزّل مفتاحًا من Project settings ثم Service accounts.]]</td></tr>
+    <tr><td>`wasla: HMS needs appId and appSecret`</td><td>[[An environment variable is empty. Check `HMS_APP_ID` and `HMS_APP_SECRET`.||أحد متغيرات البيئة فارغ. تأكد من `HMS_APP_ID` و`HMS_APP_SECRET`.]]</td></tr>
+    <tr><td>`wasla: APNs needs key, keyId, teamId and bundleId`</td><td>[[One of the four APNs options is missing.||أحد خيارات APNs الأربعة غير موجود.]]</td></tr>
+    <tr><td>`error: "PROVIDER_NOT_CONFIGURED"`</td><td>[[A device's `provider` has no credentials in this instance, for example an `hms` device while only `fcm` is set.||خدمة الجهاز في `provider` ليس لها مفاتيح في هذه النسخة، مثل جهاز `hms` بينما أعددت `fcm` فقط.]]</td></tr>
+    <tr><td>`error: "AUTH_FAILED"`</td><td>[[Google or Huawei rejected the credentials. `detail` holds the OAuth response. Check the key was not revoked and the server clock is correct.||رفضت جوجل أو هواوي المفاتيح. الحقل `detail` فيه رد OAuth. تأكد أن المفتاح لم يُلغَ وأن ساعة السيرفر مضبوطة.]]</td></tr>
+    <tr><td>`error: "BadDeviceToken"`</td><td>[[Usually a sandbox token sent to production, or the reverse. Store `env` from the app and pass it in the device. It is not marked `invalidToken`.||غالبًا توكن sandbox أُرسل إلى production أو العكس. خزّن `env` القادم من التطبيق ومرّره مع الجهاز. لا يُعلَّم كـ `invalidToken`.]]</td></tr>
+    <tr><td>`error: "NETWORK_ERROR"` (APNs)</td><td>[[The HTTP/2 connection to Apple failed. Check outbound access to port 443 of `api.push.apple.com`.||فشل اتصال HTTP/2 مع أبل. تأكد من السماح بالاتصال الخارجي على المنفذ 443 إلى `api.push.apple.com`.]]</td></tr>
+  </tbody>
+</table></div>
+<p>[[The full list of codes is in <a href="/docs/reference/results/">Send results and errors</a>.||القائمة الكاملة للأكواد في <a href="/docs/reference/results/">نتائج الإرسال والأخطاء</a>.]]</p>

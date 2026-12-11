@@ -1,0 +1,146 @@
+<p class="lead">[[Huawei and Honor phones sold without Google services receive pushes through Huawei Push Kit, part of HMS Core. You need an app in AppGallery Connect with Push Kit enabled, the Push Kit library in your Android build, and the app's id and secret on your server.||هواتف هواوي وهونر التي تُباع بدون خدمات جوجل تستقبل الإشعارات عبر Huawei Push Kit، وهي جزء من HMS Core. تحتاج تطبيقًا على AppGallery Connect مفعّلًا فيه Push Kit، ومكتبة Push Kit داخل نسخة أندرويد، ومعرّف التطبيق والسر على السيرفر.]]</p>
+
+<div class="callout note"><p>[[<b>Optional.</b> Skip this page for a Google Play-only app. Without `com.huawei.hms:push` in your build, Wasla ships no Huawei code at all and never loads a Huawei class.||<b>هذه الخطوة اختيارية.</b> تجاوز هذه الصفحة إذا كان تطبيقك على Google Play فقط. بدون `com.huawei.hms:push` في مشروعك لا تحتوي Wasla على أي كود خاص بهواوي ولا تحمّل أي كلاس منه.]]</p></div>
+
+<h2>[[Which devices use Push Kit||الأجهزة التي تستخدم Push Kit]]</h2>
+<p>[[Wasla picks Huawei Push Kit only when all of these are true:||تختار Wasla خدمة Huawei Push Kit فقط عندما تتحقق كل الشروط التالية:]]</p>
+<ul>
+  <li>[[Google Play services are not usable, or Firebase is not configured.||خدمات Google Play غير صالحة للاستخدام، أو Firebase غير مُعدّ.]]</li>
+  <li>[[The device's manufacturer or brand is Huawei or Honor.||الشركة المصنّعة للجهاز أو علامته التجارية هي هواوي أو هونر.]]</li>
+  <li>[[HMS Core is installed and available on the device.||HMS Core مثبتة ومتاحة على الجهاز.]]</li>
+  <li>[[Your app includes the `com.huawei.hms:push` library.||تطبيقك يتضمن مكتبة `com.huawei.hms:push`.]]</li>
+</ul>
+<p>[[A Huawei phone that does have Google Play services uses FCM. Wasla never shows the "install HMS Core" prompt, which Google Play has flagged in the past.||هاتف هواوي الذي عليه خدمات Google Play يستخدم FCM. ولا تعرض Wasla أبدًا رسالة "ثبّت HMS Core"، والتي سبق أن اعترضت عليها Google Play.]]</p>
+
+<div class="callout warn"><p>[[<b>HarmonyOS NEXT is not supported yet.</b> Push Kit here means Android-based EMUI and HarmonyOS 2 to 4 devices. HarmonyOS NEXT, which no longer runs Android apps, is on the roadmap.||<b>HarmonyOS NEXT غير مدعوم حاليًا.</b> المقصود بـ Push Kit هنا أجهزة EMUI وHarmonyOS من 2 إلى 4 المبنية على أندرويد. أما HarmonyOS NEXT، الذي لم يعد يشغّل تطبيقات أندرويد، فهو ضمن خطة التطوير.]]</p></div>
+
+<h2>[[Create the app in AppGallery Connect||إنشاء التطبيق على AppGallery Connect]]</h2>
+<ol class="steps">
+  <li>[[Sign in to <a href="https://developer.huawei.com/consumer/en/service/josp/agc/index.html">AppGallery Connect</a> with a Huawei developer account. Open <b>My projects</b>, create a project and add an Android app with your package name.||سجّل الدخول إلى <a href="https://developer.huawei.com/consumer/en/service/josp/agc/index.html">AppGallery Connect</a> بحساب مطوّر هواوي. افتح <b>My projects</b> وأنشئ مشروعًا، ثم أضف تطبيق أندرويد بنفس اسم الحزمة.]]</li>
+  <li>[[In the project, open <b>Grow &gt; Push Kit</b> (the menu name can vary) and click <b>Enable now</b>.||داخل المشروع افتح <b>Grow &gt; Push Kit</b> (قد يختلف اسم القائمة قليلًا) واضغط <b>Enable now</b>.]]</li>
+  <li>[[Under <b>Project settings &gt; General information</b>, add the <b>SHA-256 certificate fingerprint</b> of every key that signs your app (debug, upload and, if you use it, the AppGallery signing key). Without it Huawei does not issue tokens.||من <b>Project settings &gt; General information</b> أضف <b>SHA-256 certificate fingerprint</b> لكل مفتاح يوقّع تطبيقك (مفتاح التطوير، ومفتاح الرفع، ومفتاح التوقيع الخاص بـ AppGallery إن كنت تستخدمه). بدون ذلك لن تُصدر هواوي أي توكن.]]</li>
+  <li>[[Note the <b>App ID</b> and <b>App secret</b> shown under <b>Project settings &gt; App information</b>. The app id goes in the app, both go on your server.||سجّل <b>App ID</b> و<b>App secret</b> الموجودين في <b>Project settings &gt; App information</b>. معرّف التطبيق يوضع داخل التطبيق، والاثنان معًا يوضعان على السيرفر.]]</li>
+</ol>
+
+<p>[[Print the SHA-256 fingerprint of a keystore with `keytool`:||لطباعة بصمة SHA-256 لملف keystore استخدم `keytool`:]]</p>
+<code-block lang="bash">
+keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android
+</code-block>
+
+<h2>[[Add Push Kit to the Android build||إضافة Push Kit إلى مشروع أندرويد]]</h2>
+<p>[[Add Huawei's Maven repository next to Google's, then the Push Kit library. In a Flutter project these files live under `android/`.||أضف مستودع Maven الخاص بهواوي بجانب مستودع جوجل، ثم مكتبة Push Kit. في مشروع Flutter توجد هذه الملفات داخل مجلد `android/`.]]</p>
+
+<code-tabs>
+<code-tab label="Native Android" lang="kotlin">
+// settings.gradle.kts
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+        maven { url = uri("https://jitpack.io") }
+        maven { url = uri("https://developer.huawei.com/repo/") }
+    }
+}
+
+// app/build.gradle.kts
+dependencies {
+    implementation("com.github.TodiDigitalServices:wasla:v0.1.1")
+    implementation("com.huawei.hms:push:6.13.0.302")
+}
+</code-tab>
+<code-tab label="Flutter" lang="kotlin">
+// android/build.gradle.kts
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+        maven { url = uri("https://developer.huawei.com/repo/") }
+    }
+}
+
+// android/app/build.gradle.kts
+dependencies {
+    implementation("com.huawei.hms:push:6.13.0.302")
+}
+</code-tab>
+</code-tabs>
+
+<h2>[[Give the app its AppGallery app id||إعطاء التطبيق معرّف AppGallery]]</h2>
+<p>[[Push Kit needs the app id at runtime. Choose one of the two ways.||تحتاج Push Kit معرّف التطبيق وقت التشغيل. اختر إحدى الطريقتين.]]</p>
+
+<h3>[[Option A: manifest meta-data||الطريقة الأولى: meta-data في الـ manifest]]</h3>
+<p>[[The simplest: add this inside `<application>` in `AndroidManifest.xml` (Flutter: `android/app/src/main/AndroidManifest.xml`).||الأبسط: أضف ما يلي داخل `<application>` في ملف `AndroidManifest.xml` (في Flutter: `android/app/src/main/AndroidManifest.xml`).]]</p>
+<code-block lang="xml" title="AndroidManifest.xml">
+<meta-data
+    android:name="com.huawei.hms.client.appid"
+    android:value="appid=YOUR_APP_ID" />
+</code-block>
+
+<h3>[[Option B: the AppGallery Connect plugin||الطريقة الثانية: إضافة AppGallery Connect]]</h3>
+<p>[[Download `agconnect-services.json` from <b>Project settings</b>, put it next to `google-services.json`, and apply the `com.huawei.agconnect` Gradle plugin as Huawei's documentation describes. The plugin writes the same `appid=...` meta-data for you.||نزّل ملف `agconnect-services.json` من <b>Project settings</b>، وضعه بجانب `google-services.json`، وفعّل إضافة Gradle `com.huawei.agconnect` كما يشرح توثيق هواوي. تكتب الإضافة نفس قيمة `appid=...` نيابة عنك.]]</p>
+
+<div class="callout warn"><p>[[If the app id is missing, registration fails with: <i>"wasla: Huawei app id missing. Add &lt;meta-data android:name="com.huawei.hms.client.appid" ...&gt;"</i>.||إذا كان معرّف التطبيق غير موجود يفشل التسجيل بالرسالة: <i>"wasla: Huawei app id missing. Add &lt;meta-data android:name="com.huawei.hms.client.appid" ...&gt;"</i>.]]</p></div>
+
+<p>[[Wasla's library manifest already declares the Push Kit messaging service, so you add nothing else. On older EMUI versions the token can arrive a few seconds later; Wasla waits up to 20 seconds for it before failing.||ملف الـ manifest الخاص بمكتبة Wasla يعرّف خدمة استقبال رسائل Push Kit بالفعل، فلا تحتاج إضافة شيء آخر. على إصدارات EMUI القديمة قد يصل التوكن بعد بضع ثوانٍ؛ تنتظره Wasla حتى 20 ثانية قبل أن تعتبر التسجيل فاشلًا.]]</p>
+
+<h2>[[Give the credentials to the server SDK||تمرير المفاتيح إلى مكتبة السيرفر]]</h2>
+<p>[[The App ID and App secret are the OAuth client id and secret the server uses to get an access token. Keep the secret in an environment variable or a secrets manager, never in the app.||الـ App ID والـ App secret هما client id وclient secret الخاصان بـ OAuth، ويستخدمهما السيرفر للحصول على توكن وصول. احفظ السر في متغير بيئة أو خدمة لإدارة الأسرار، ولا تضعه داخل التطبيق أبدًا.]]</p>
+
+<code-tabs>
+<code-tab label="Node.js" lang="js">
+const wasla = new Wasla({
+  hms: { appId: process.env.HMS_APP_ID, appSecret: process.env.HMS_APP_SECRET },
+});
+</code-tab>
+<code-tab label="PHP" lang="php">
+use Todi\Wasla\Provider\HmsProvider;
+
+$wasla = new Wasla(hms: new HmsProvider(getenv('HMS_APP_ID'), getenv('HMS_APP_SECRET')));
+</code-tab>
+<code-tab label="Python" lang="python">
+import os
+from wasla import Wasla, HmsProvider
+
+wasla = Wasla(hms=HmsProvider(os.environ["HMS_APP_ID"], os.environ["HMS_APP_SECRET"]))
+</code-tab>
+<code-tab label="Go" lang="go">
+w, err := wasla.New(wasla.Config{
+    HMS: wasla.NewHMS(os.Getenv("HMS_APP_ID"), os.Getenv("HMS_APP_SECRET")),
+})
+</code-tab>
+</code-tabs>
+
+<p>[[The SDK caches the access token and refreshes it before it expires. If Huawei rejects it (codes `80200001` or `80200003`, or HTTP 401), the SDK fetches a new token and retries the send once.||تحتفظ المكتبة بتوكن الوصول وتجدده قبل انتهائه. وإذا رفضته هواوي (الكود `80200001` أو `80200003`، أو HTTP 401) تجلب المكتبة توكنًا جديدًا وتعيد الإرسال مرة واحدة.]]</p>
+
+<h3>[[Regional endpoints||نقاط الاتصال الإقليمية]]</h3>
+<p>[[By default the SDKs call `https://push-api.cloud.huawei.com` and get tokens from `https://oauth-login.cloud.huawei.com/oauth2/v3/token`. If Huawei gives your project another endpoint, override it:||افتراضيًا تتصل المكتبات بـ `https://push-api.cloud.huawei.com` وتجلب التوكنات من `https://oauth-login.cloud.huawei.com/oauth2/v3/token`. إذا خصّصت هواوي لمشروعك عنوانًا آخر، يمكنك تغييره:]]</p>
+
+<code-tabs>
+<code-tab label="Node.js" lang="js">
+hms: { appId, appSecret, apiBase: "https://push-api.cloud.huawei.com", tokenUrl: "https://oauth-login.cloud.huawei.com/oauth2/v3/token" }
+</code-tab>
+<code-tab label="PHP" lang="php">
+new HmsProvider($appId, $appSecret, tokenUrl: 'https://oauth-login.cloud.huawei.com/oauth2/v3/token', apiBase: 'https://push-api.cloud.huawei.com');
+</code-tab>
+<code-tab label="Python" lang="python">
+HmsProvider(app_id, app_secret, token_url="https://oauth-login.cloud.huawei.com/oauth2/v3/token", api_base="https://push-api.cloud.huawei.com")
+</code-tab>
+<code-tab label="Go" lang="go">
+hms := wasla.NewHMS(appID, appSecret)
+hms.APIBase = "https://push-api.cloud.huawei.com"
+hms.TokenURL = "https://oauth-login.cloud.huawei.com/oauth2/v3/token"
+</code-tab>
+</code-tabs>
+
+<h2>[[Troubleshooting||حل المشكلات]]</h2>
+<div class="tablewrap"><table>
+  <thead><tr><th>[[Symptom||العَرَض]]</th><th>[[What to check||ما الذي تتحقق منه]]</th></tr></thead>
+  <tbody>
+    <tr><td>[[`init` returns null on a Huawei phone||`init` ترجع null على هاتف هواوي]]</td><td>[[`com.huawei.hms:push` missing from the build, or HMS Core not installed or outdated on the device.||مكتبة `com.huawei.hms:push` غير موجودة في المشروع، أو HMS Core غير مثبتة أو قديمة على الجهاز.]]</td></tr>
+    <tr><td>[["did not return a token in 20s"||"did not return a token in 20s"]]</td><td>[[SHA-256 fingerprint not added in AppGallery Connect, Push Kit not enabled, or a wrong app id.||بصمة SHA-256 غير مضافة في AppGallery Connect، أو Push Kit غير مفعّلة، أو معرّف التطبيق خطأ.]]</td></tr>
+    <tr><td>`AUTH_FAILED`</td><td>[[Wrong App ID or App secret on the server.||الـ App ID أو الـ App secret على السيرفر غير صحيح.]]</td></tr>
+    <tr><td>`80300007`</td><td>[[The token is no longer valid. Delete the device. See <a href="/docs/guides/cleaning-tokens/">Cleaning dead tokens</a>.||التوكن لم يعد صالحًا. احذف الجهاز. راجع <a href="/docs/guides/cleaning-tokens/">تنظيف التوكنات الميتة</a>.]]</td></tr>
+  </tbody>
+</table></div>
+
+<p>[[Shipping to both stores? Read <a href="/docs/guides/one-build-two-stores/">One build for Google Play and AppGallery</a>.||هل تنشر على المتجرين؟ اقرأ <a href="/docs/guides/one-build-two-stores/">نسخة واحدة لـ Google Play وAppGallery</a>.]]</p>

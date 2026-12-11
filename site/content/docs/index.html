@@ -1,0 +1,143 @@
+<p class="lead">[[Wasla is a set of open-source libraries that deliver push notifications to Android, Huawei and Apple devices with one API in your app and one call on your server. There is no Wasla service in the middle: your server talks to Google, Huawei and Apple directly, with your own credentials.||Wasla مجموعة مكتبات مفتوحة المصدر توصل الإشعارات إلى أجهزة أندرويد وهواوي وأبل بواجهة واحدة في التطبيق واستدعاء واحد على السيرفر. لا توجد خدمة وسيطة: سيرفرك يتصل مباشرة بجوجل وهواوي وأبل بمفاتيحك أنت.]]</p>
+
+<h2>[[How a notification travels||رحلة الإشعار]]</h2>
+<p>[[Every Wasla setup has the same four steps, whatever the platform:||كل إعداد لـ Wasla يمر بنفس الخطوات الأربع، أيًا كانت المنصة:]]</p>
+
+<div class="flow-steps">
+  <div><b>[[The app registers||التطبيق يسجّل الجهاز]]</b>[[Wasla picks FCM, Huawei Push Kit or APNs on the device and gets a token.||تختار Wasla بين FCM وHuawei Push Kit وAPNs على الجهاز وتحصل على توكن.]]</div>
+  <div><b>[[You store it||تخزّن التسجيل]]</b>[[The app sends `{provider, token, env}` to your API. You save it next to the user.||يرسل التطبيق `{provider, token, env}` إلى الـ API الخاص بك، وتحفظه مع بيانات المستخدم.]]</div>
+  <div><b>[[Your server sends||سيرفرك يرسل]]</b>[[`wasla.send(device, message)` routes to the right push service.||`wasla.send(device, message)` يوجّه الرسالة إلى خدمة الإشعارات الصحيحة.]]</div>
+  <div><b>[[The device shows it||الجهاز يعرض الإشعار]]</b>[[The app gets the message, or the tap when the user opens it.||يستقبل التطبيق الرسالة، أو حدث الضغط عندما يفتحها المستخدم.]]</div>
+</div>
+
+<div class="flow" role="img" aria-label="App sends its registration to your server; your server sends through FCM, Huawei Push Kit or APNs to the device">
+  <div class="node">
+    <span class="ico">📱</span>
+    <b>[[Your app||تطبيقك]]</b>
+    <small>Flutter · Android · iOS · macOS</small>
+    <small><code>Wasla.init()</code></small>
+  </div>
+  <div class="arrow"><i></i><span>{provider, token, env}</span></div>
+  <div class="node server-node">
+    <span class="ico">🖥️</span>
+    <b>[[Your server||سيرفرك]]</b>
+    <small>Node.js · PHP · Python · Go</small>
+    <small><code>wasla.send(device, msg)</code></small>
+  </div>
+  <div class="arrow"><i></i><span>HTTPS</span></div>
+  <div class="targets">
+    <div class="node"><b>FCM</b><small>[[Google devices||أجهزة جوجل]]</small></div>
+    <div class="node"><b>Huawei Push Kit</b><small>[[Huawei · Honor||هواوي · هونر]]</small></div>
+    <div class="node"><b>APNs</b><small>iPhone · iPad · Mac</small></div>
+  </div>
+</div>
+
+<h3>[[1. The app registers||1. التطبيق يسجّل الجهاز]]</h3>
+<p>[[On Android, Wasla checks the device at runtime. If Google Play services and Firebase are available it uses FCM. Otherwise, on a Huawei or Honor device with HMS Core and the Push Kit library in your app, it uses Huawei Push Kit. On iPhone, iPad and Mac it always uses APNs directly, with no Firebase in between.||على أندرويد، تفحص Wasla الجهاز وقت التشغيل. إذا كانت خدمات Google Play وFirebase متاحة تستخدم FCM. وإلا، على أجهزة هواوي أو هونر التي عليها HMS Core ومكتبة Push Kit موجودة في تطبيقك، تستخدم Huawei Push Kit. وعلى iPhone وiPad وMac تستخدم APNs مباشرة دائمًا، بدون Firebase.]]</p>
+
+<code-tabs>
+<code-tab label="Flutter" lang="dart">
+final reg = await Wasla.init();          // asks permission, returns null if no push channel
+if (reg != null) await api.saveDevice(reg.toJson());
+</code-tab>
+<code-tab label="Android" lang="kotlin">
+lifecycleScope.launch {
+    val reg = Wasla.init(this@MainActivity) // null: no push channel on this device
+    reg?.let { api.saveDevice(it.toJson()) }
+}
+</code-tab>
+<code-tab label="iOS / macOS" lang="swift">
+let reg = try await Wasla.shared.register() // asks permission, returns the APNs registration
+try await api.saveDevice(reg.toJSON())
+</code-tab>
+</code-tabs>
+
+<h3>[[2. You store the registration||2. تخزين التسجيل]]</h3>
+<p>[[Every client returns the same JSON shape. Save it as it is, next to the signed-in user. A user can have several devices.||كل مكتبات التطبيق ترجع نفس شكل الـ JSON. احفظه كما هو مع المستخدم المسجّل. المستخدم الواحد قد يملك أكثر من جهاز.]]</p>
+
+<code-block lang="json" title="registration.json">
+{ "provider": "apns", "token": "80f1c2…", "env": "sandbox" }
+</code-block>
+
+<p>[[`provider` is `fcm`, `hms` or `apns`. `env` is only sent by Apple clients: `sandbox` for development builds, `production` for TestFlight and App Store builds. See the <a href="/docs/reference/device/">device registration reference</a>.||قيمة `provider` هي `fcm` أو `hms` أو `apns`. أما `env` فترسلها مكتبات أبل فقط: `sandbox` لنسخ التطوير و`production` لنسخ TestFlight وApp Store. راجع <a href="/docs/reference/device/">مرجع تسجيل الجهاز</a>.]]</p>
+
+<h3>[[3. Your server sends||3. سيرفرك يرسل]]</h3>
+<p>[[Create one `Wasla` instance with the credentials of the providers you use, then pass it the stored device and a message. The SDK picks the right push service from `provider`.||أنشئ نسخة واحدة من `Wasla` بمفاتيح الخدمات التي تستخدمها، ثم مرّر لها الجهاز المخزّن والرسالة. تختار المكتبة خدمة الإشعارات الصحيحة من قيمة `provider`.]]</p>
+
+<code-tabs>
+<code-tab label="Node.js" lang="js">
+import { Wasla } from "@todiai/wasla";
+
+const wasla = new Wasla({ fcm: { serviceAccount: "./firebase-service-account.json" } });
+const result = await wasla.send(device, { title: "Your order arrived", body: "Order #7 is at your door" });
+if (result.invalidToken) await db.devices.delete(device.token);
+</code-tab>
+<code-tab label="PHP" lang="php">
+use Todi\Wasla\Wasla;
+use Todi\Wasla\Provider\FcmProvider;
+
+$wasla = new Wasla(fcm: new FcmProvider('/secure/firebase-service-account.json'));
+$result = $wasla->send($device, ['title' => 'Your order arrived', 'body' => 'Order #7 is at your door']);
+if ($result->invalidToken) { /* delete the device */ }
+</code-tab>
+<code-tab label="Python" lang="python">
+from wasla import Wasla, FcmProvider
+
+wasla = Wasla(fcm=FcmProvider(service_account="firebase-service-account.json"))
+result = await wasla.send(device, {"title": "Your order arrived", "body": "Order #7 is at your door"})
+if result.invalid_token:
+    await db.delete_device(device)
+</code-tab>
+<code-tab label="Go" lang="go">
+fcm, err := wasla.FCMFromFile("firebase-service-account.json")
+w, err := wasla.New(wasla.Config{FCM: fcm})
+
+r := w.Send(ctx, device, wasla.Message{Title: "Your order arrived", Body: "Order #7 is at your door"})
+if r.InvalidToken { /* delete the device */ }
+</code-tab>
+</code-tabs>
+
+<h3>[[4. The device shows it||4. الجهاز يعرض الإشعار]]</h3>
+<p>[[Visible notifications are shown by the operating system, even when your app is closed. When the app is running, Wasla hands you the message; when the user taps a notification, Wasla tells you which one, so you can open the right screen. See <a href="/docs/guides/deep-links/">Deep links and taps</a>.||الإشعارات المرئية يعرضها نظام التشغيل حتى لو كان التطبيق مغلقًا. وعندما يعمل التطبيق، تسلّمك Wasla الرسالة، وعندما يضغط المستخدم على إشعار، تخبرك Wasla بأي إشعار تم الضغط عليه لتفتح الشاشة المناسبة. راجع <a href="/docs/guides/deep-links/">الروابط العميقة والضغط</a>.]]</p>
+
+<h2>[[Choose your platform||اختر المنصة]]</h2>
+<p>[[You need one package in the app and one on the server. They are independent: any client works with any server SDK.||تحتاج مكتبة واحدة في التطبيق ومكتبة واحدة على السيرفر. كل منهما مستقلة: أي مكتبة تطبيق تعمل مع أي مكتبة سيرفر.]]</p>
+
+<h3>[[In the app||في التطبيق]]</h3>
+<div class="grid">
+  <a class="card" href="/docs/flutter/"><span class="ico">◆</span><h3>Flutter</h3><p>[[Android (FCM and Huawei), iOS and macOS with one Dart API.||أندرويد (FCM وهواوي) وiOS وmacOS بواجهة Dart واحدة.]]</p><span class="go">[[Flutter guide →||دليل Flutter ←]]</span></a>
+  <a class="card" href="/docs/android/"><span class="ico">▲</span><h3>[[Android (Kotlin / Java)||أندرويد (Kotlin / Java)]]</h3><p>[[FCM on Google devices, Push Kit on Huawei. One APK for both stores.||FCM على أجهزة جوجل وPush Kit على هواوي. ملف APK واحد للمتجرين.]]</p><span class="go">[[Android guide →||دليل أندرويد ←]]</span></a>
+  <a class="card" href="/docs/ios/"><span class="ico">◎</span><h3>[[iOS and macOS (Swift)||iOS وmacOS (Swift)]]</h3><p>[[APNs directly, with sandbox and production detected for you.||APNs مباشرة، مع تحديد بيئة sandbox أو production تلقائيًا.]]</p><span class="go">[[Swift guide →||دليل Swift ←]]</span></a>
+</div>
+
+<h3>[[On your server||على السيرفر]]</h3>
+<div class="grid four">
+  <a class="card" href="/docs/server/node/"><h3>Node.js</h3><p>[[Node 20+, zero dependencies.||Node 20 أو أحدث، بدون أي اعتماديات.]]</p><span class="go">→</span></a>
+  <a class="card" href="/docs/server/php/"><h3>PHP</h3><p>[[PHP 8.1+, Laravel, Symfony.||PHP 8.1 أو أحدث، Laravel وSymfony.]]</p><span class="go">→</span></a>
+  <a class="card" href="/docs/server/python/"><h3>Python</h3><p>[[Async and sync, FastAPI, Django.||غير متزامن ومتزامن، FastAPI وDjango.]]</p><span class="go">→</span></a>
+  <a class="card" href="/docs/server/go/"><h3>Go</h3><p>[[Go 1.22+, standard library only.||Go 1.22 أو أحدث، المكتبة القياسية فقط.]]</p><span class="go">→</span></a>
+</div>
+
+<h3>[[Provider accounts||حسابات خدمات الإشعارات]]</h3>
+<p>[[Set up only the providers you need. Each guide covers both the app side and the credentials your server needs.||أعدّ الخدمات التي تحتاجها فقط. كل دليل يشرح جزء التطبيق والمفاتيح التي يحتاجها السيرفر.]]</p>
+<div class="grid">
+  <a class="card" href="/docs/setup/firebase/"><h3>Firebase (FCM)</h3><p>[[`google-services.json` and a service account.||ملف `google-services.json` وحساب خدمة (service account).]]</p><span class="go">→</span></a>
+  <a class="card" href="/docs/setup/huawei/"><h3>Huawei Push Kit</h3><p>[[AppGallery Connect app id and secret.||معرّف التطبيق والسر من AppGallery Connect.]]</p><span class="go">→</span></a>
+  <a class="card" href="/docs/setup/apple/"><h3>Apple (APNs)</h3><p>[[A `.p8` key, Key ID, Team ID and bundle id.||مفتاح `.p8` وKey ID وTeam ID وbundle id.]]</p><span class="go">→</span></a>
+</div>
+
+<h2>[[What Wasla does not do||ما لا تفعله Wasla]]</h2>
+<ul>
+  <li>[[It is not a hosted service. There is no dashboard, no queue and no per-message fee. Scheduling, segments and retries are up to your server.||ليست خدمة مستضافة: لا توجد لوحة تحكم ولا طابور رسائل ولا رسوم على كل رسالة. الجدولة وتقسيم المستخدمين وإعادة المحاولة مسؤولية سيرفرك.]]</li>
+  <li>[[It does not replace Firebase on Google devices: FCM is still the channel there. Wasla adds Huawei and direct APNs behind the same API.||لا تستبدل Firebase على أجهزة جوجل: يبقى FCM هو القناة هناك. تضيف Wasla هواوي وAPNs المباشر خلف نفس الواجهة.]]</li>
+  <li>[[Silent (data-only) messages are best effort on every platform. Use a visible notification for anything the user must see. See <a href="/docs/guides/silent-and-data/">Silent and data messages</a>.||الرسائل الصامتة (بيانات فقط) غير مضمونة الوصول على أي منصة. استخدم إشعارًا مرئيًا لكل ما يجب أن يراه المستخدم. راجع <a href="/docs/guides/silent-and-data/">الرسائل الصامتة ورسائل البيانات</a>.]]</li>
+</ul>
+
+<div class="callout tip"><p>[[<b>Do you need Wasla?</b> If your app does not target Huawei devices, Firebase alone already covers Android and iOS. Wasla earns its place when you want Huawei users too, one Android build for both stores, or one server API for every provider.||<b>هل تحتاج Wasla؟</b> إذا كان تطبيقك لا يستهدف أجهزة هواوي، فـ Firebase وحده يغطي أندرويد وiOS. تفيدك Wasla عندما تريد مستخدمي هواوي أيضًا، أو نسخة أندرويد واحدة للمتجرين، أو واجهة سيرفر واحدة لكل الخدمات.]]</p></div>
+
+<h2>[[Next steps||الخطوات التالية]]</h2>
+<ol class="steps">
+  <li>[[Set up the providers you need: <a href="/docs/setup/firebase/">Firebase</a>, <a href="/docs/setup/huawei/">Huawei</a>, <a href="/docs/setup/apple/">Apple</a>.||أعدّ الخدمات التي تحتاجها: <a href="/docs/setup/firebase/">Firebase</a> و<a href="/docs/setup/huawei/">هواوي</a> و<a href="/docs/setup/apple/">أبل</a>.]]</li>
+  <li>[[Add the client to your app: <a href="/docs/flutter/">Flutter</a>, <a href="/docs/android/">Android</a> or <a href="/docs/ios/">iOS and macOS</a>.||أضف مكتبة التطبيق: <a href="/docs/flutter/">Flutter</a> أو <a href="/docs/android/">أندرويد</a> أو <a href="/docs/ios/">iOS وmacOS</a>.]]</li>
+  <li>[[Send your first push from your server, then follow <a href="/docs/guides/testing/">Testing pushes</a> to check every platform.||أرسل أول إشعار من سيرفرك، ثم اتبع دليل <a href="/docs/guides/testing/">اختبار الإشعارات</a> لتتأكد من كل منصة.]]</li>
+</ol>

@@ -1,0 +1,287 @@
+<p class="lead">[[`todiai/wasla` sends one push message to Firebase Cloud Messaging, Huawei Push Kit or Apple APNs from PHP, based on the device the app registered. It works in Laravel, Symfony or plain PHP, needs nothing beyond curl and openssl, and never throws for delivery problems.||مكتبة `todiai/wasla` ترسل الإشعار من PHP إلى Firebase Cloud Messaging أو Huawei Push Kit أو Apple APNs حسب الجهاز الذي سجّله التطبيق. تعمل مع Laravel وSymfony وPHP العادي، ولا تحتاج أكثر من curl وopenssl، ولا ترمي استثناءً عند فشل التوصيل.]]</p>
+
+<h2>[[Requirements||المتطلبات]]</h2>
+<ul>
+  <li>[[PHP 8.1 or newer with the `curl`, `json` and `openssl` extensions.||PHP 8.1 أو أحدث مع إضافات `curl` و`json` و`openssl`.]]</li>
+  <li>[[For APNs, a libcurl built with HTTP/2 support (nghttp2). Apple only accepts HTTP/2. Check with `php -r 'echo curl_version()["features"] & CURL_VERSION_HTTP2 ? "yes" : "no";'`.||لـ APNs تحتاج libcurl يدعم HTTP/2 (nghttp2)، لأن أبل لا تقبل غيره. تحقق بالأمر `php -r 'echo curl_version()["features"] & CURL_VERSION_HTTP2 ? "yes" : "no";'`.]]</li>
+  <li>[[Credentials for the providers you use: <a href="/docs/setup/firebase/">Firebase</a>, <a href="/docs/setup/huawei/">Huawei</a>, <a href="/docs/setup/apple/">Apple</a>.||مفاتيح الخدمات التي تستخدمها: <a href="/docs/setup/firebase/">Firebase</a> و<a href="/docs/setup/huawei/">هواوي</a> و<a href="/docs/setup/apple/">أبل</a>.]]</li>
+</ul>
+
+<h2>[[Install||التثبيت]]</h2>
+<install>composer require todiai/wasla</install>
+
+<h2>[[Configure the providers||إعداد الخدمات]]</h2>
+<p>[[Pass a provider object for each service you use, by name. At least one is required.||مرّر كائن خدمة لكل خدمة تستخدمها بالاسم. يلزم وجود خدمة واحدة على الأقل.]]</p>
+
+<code-block lang="php" title="push.php">
+use Todi\Wasla\Wasla;
+use Todi\Wasla\Provider\{FcmProvider, HmsProvider, ApnsProvider};
+
+$wasla = new Wasla(
+    // Firebase: Project settings > Service accounts > Generate new private key
+    fcm: new FcmProvider('/secure/firebase-service-account.json'),
+    // Huawei: AppGallery Connect > Project settings > App information
+    hms: new HmsProvider(getenv('HMS_APP_ID'), getenv('HMS_APP_SECRET')),
+    // Apple: Certificates, Identifiers & Profiles > Keys (.p8)
+    apns: new ApnsProvider('/secure/AuthKey_ABC123DEFG.p8', 'ABC123DEFG', 'TEAMID1234', 'com.example.app'),
+);
+</code-block>
+
+<h3>[[Constructors||الـ Constructors]]</h3>
+<code-block lang="php">
+new Wasla(?FcmProvider $fcm = null, ?HmsProvider $hms = null, ?ApnsProvider $apns = null, PushProvider ...$custom);
+
+new FcmProvider(array|string $serviceAccount, ?HttpClient $http = null);
+
+new HmsProvider(
+    string $appId,
+    string $appSecret,
+    ?HttpClient $http = null,
+    string $tokenUrl = 'https://oauth-login.cloud.huawei.com/oauth2/v3/token',
+    string $apiBase = 'https://push-api.cloud.huawei.com',
+);
+
+new ApnsProvider(
+    string $key,            // the .p8 key: its PEM contents or a path to the file
+    string $keyId,          // 10-character Key ID
+    string $teamId,         // 10-character Team ID
+    string $bundleId,       // sent as apns-topic
+    bool $production = true, // default environment for devices that do not send env
+    ?HttpClient $http = null,
+    array $hosts = [],      // ['production' => ..., 'sandbox' => ...] for tests or proxies
+);
+</code-block>
+<p>[[`FcmProvider` takes the parsed service account array, the JSON string, or a path to the file. Every provider uses a `CurlHttpClient` with a 15 second timeout unless you pass your own `HttpClient`.||يقبل `FcmProvider` مصفوفة حساب الخدمة بعد قراءتها، أو نص JSON، أو مسار الملف. كل الخدمات تستخدم `CurlHttpClient` بمهلة 15 ثانية ما لم تمرّر `HttpClient` خاصًا بك.]]</p>
+
+<code-block lang="php">
+use Todi\Wasla\Http\CurlHttpClient;
+
+$http = new CurlHttpClient(timeoutSeconds: 5);
+$fcm = new FcmProvider(getenv('FIREBASE_SERVICE_ACCOUNT'), $http);         // JSON from an env var
+$apns = new ApnsProvider(getenv('APNS_P8'), 'ABC123DEFG', 'TEAMID1234', 'com.example.app', production: false);
+</code-block>
+
+<h2>[[Receive the device from the app||استقبال الجهاز من التطبيق]]</h2>
+<p>[[The app sends `{"provider": "fcm"|"hms"|"apns", "token": "...", "env"?: "sandbox"|"production"}`. Store it as it is, next to the user, and upsert on the token.||يرسل التطبيق `{"provider": "fcm"|"hms"|"apns", "token": "...", "env"?: "sandbox"|"production"}`. احفظه كما هو مع المستخدم، واستخدم upsert على التوكن.]]</p>
+
+<code-block lang="php" title="Laravel: routes/api.php">
+Route::middleware('auth:sanctum')->post('/devices', function (Request $request) {
+    $data = $request->validate([
+        'provider' => 'required|in:fcm,hms,apns',
+        'token'    => 'required|string|max:4096',
+        'env'      => 'nullable|in:sandbox,production',
+    ]);
+    $request->user()->devices()->updateOrCreate(['token' => $data['token']], $data);
+    return response()->noContent();
+});
+</code-block>
+
+<h2>[[Send to one device||الإرسال إلى جهاز واحد]]</h2>
+<code-block lang="php">
+// $device is what the app sent you
+$result = $wasla->send($device, [
+    'title' => 'طلبك وصل',
+    'body'  => 'Order #7 is at your door',
+    'data'  => ['orderId' => '7', 'screen' => 'order'],
+]);
+
+if ($result->ok) {
+    // $result->id is the provider's message id
+} elseif ($result->invalidToken) {
+    // delete $device from your database
+} else {
+    error_log("{$result->provider}: {$result->error} {$result->detail}");
+}
+</code-block>
+<p>[[`send(array $device, array $message): SendResult` never throws for delivery problems. `SendResult` has readonly properties `ok`, `provider`, `token`, `id`, `error`, `detail`, `invalidToken` and `status`.||الدالة `send(array $device, array $message): SendResult` لا ترمي استثناءً عند فشل التوصيل. يحتوي `SendResult` على خصائص للقراءة فقط: `ok` و`provider` و`token` و`id` و`error` و`detail` و`invalidToken` و`status`.]]</p>
+
+<h2>[[Send to many devices||الإرسال إلى أجهزة كثيرة]]</h2>
+<p>[[`sendMany` sends to each device in turn (PHP runs them one after another) and returns the results in the same order. For large audiences, split the list into queued jobs.||الدالة `sendMany` ترسل لكل جهاز بالتتابع (PHP ينفذها واحدًا بعد الآخر) وترجع النتائج بنفس الترتيب. للجماهير الكبيرة، قسّم القائمة على عدة jobs في الطابور.]]</p>
+<code-block lang="php">
+$results = $wasla->sendMany($devices, ['title' => 'Flash sale', 'body' => '50% off today']);
+
+foreach (Wasla::invalidTokens($results) as $token) {
+    Device::where('token', $token)->delete();
+}
+</code-block>
+
+<h2>[[Message fields||حقول الرسالة]]</h2>
+<p>[[`title`, `body`, `data` (string values), `image`, `sound`, `badge`, `silent`, `priority` (`high` or `normal`), `ttl` (seconds), `collapseKey`, `channelId` and `overrides` (`fcm`, `hms`, `apns.headers`, `apns.payload`). The keys are the same as in the Node.js SDK. See the <a href="/docs/reference/message/">message reference</a>.||الحقول هي `title` و`body` و`data` (قيم نصية) و`image` و`sound` و`badge` و`silent` و`priority` (`high` أو `normal`) و`ttl` (بالثواني) و`collapseKey` و`channelId` و`overrides` (`fcm` و`hms` و`apns.headers` و`apns.payload`). المفاتيح نفسها المستخدمة في مكتبة Node.js. راجع <a href="/docs/reference/message/">مرجع الرسالة</a>.]]</p>
+
+<h2>Laravel</h2>
+<h3>[[1. Configuration||1. الإعدادات]]</h3>
+<p>[[Keep the key files in `storage/app/push/` (outside `public/` and out of git) and the Huawei secret in `.env`.||ضع ملفات المفاتيح في `storage/app/push/` (خارج `public/` وخارج git) وسر هواوي في ملف `.env`.]]</p>
+<code-block lang="bash" title=".env">
+HMS_APP_ID=123456789
+HMS_APP_SECRET=your-app-secret
+APNS_KEY_ID=ABC123DEFG
+APNS_TEAM_ID=TEAMID1234
+APNS_BUNDLE_ID=com.example.app
+</code-block>
+<code-block lang="php" title="config/services.php">
+'wasla' => [
+    'hms_app_id'     => env('HMS_APP_ID'),
+    'hms_app_secret' => env('HMS_APP_SECRET'),
+    'apns_key_id'    => env('APNS_KEY_ID'),
+    'apns_team_id'   => env('APNS_TEAM_ID'),
+    'apns_bundle_id' => env('APNS_BUNDLE_ID'),
+],
+</code-block>
+
+<h3>[[2. Bind one instance||2. سجّل نسخة واحدة]]</h3>
+<p>[[Bind `Wasla` as a singleton so the OAuth tokens and the APNs connection are reused across sends in a queue worker.||سجّل `Wasla` كـ singleton حتى يُعاد استخدام توكنات OAuth واتصال APNs بين عمليات الإرسال داخل الـ queue worker.]]</p>
+<code-block lang="php" title="app/Providers/AppServiceProvider.php">
+use Todi\Wasla\Wasla;
+use Todi\Wasla\Provider\{FcmProvider, HmsProvider, ApnsProvider};
+
+public function register(): void
+{
+    $this->app->singleton(Wasla::class, function () {
+        $c = config('services.wasla');
+        return new Wasla(
+            fcm: new FcmProvider(storage_path('app/push/firebase.json')),
+            hms: new HmsProvider($c['hms_app_id'], $c['hms_app_secret']),
+            apns: new ApnsProvider(
+                storage_path('app/push/AuthKey.p8'),
+                $c['apns_key_id'], $c['apns_team_id'], $c['apns_bundle_id'],
+            ),
+        );
+    });
+}
+</code-block>
+
+<h3>[[3. Send from a queued job||3. الإرسال من Job في الطابور]]</h3>
+<code-block lang="php" title="app/Jobs/SendPush.php">
+namespace App\Jobs;
+
+use App\Models\User;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Todi\Wasla\Wasla;
+
+class SendPush implements ShouldQueue
+{
+    use Dispatchable, InteractsWithQueue, Queueable;
+
+    public function __construct(public int $userId, public array $message) {}
+
+    public function handle(Wasla $wasla): void
+    {
+        $devices = User::findOrFail($this->userId)->devices()
+            ->get(['provider', 'token', 'env'])
+            ->map(fn ($d) => array_filter($d->only(['provider', 'token', 'env'])))
+            ->all();
+
+        $results = $wasla->sendMany($devices, $this->message);
+
+        $dead = Wasla::invalidTokens($results);
+        if ($dead) {
+            \App\Models\Device::whereIn('token', $dead)->delete();
+        }
+    }
+}
+</code-block>
+<code-block lang="php">
+SendPush::dispatch($order->user_id, [
+    'title' => 'Your order arrived',
+    'body'  => "Order #{$order->id} is at your door",
+    'data'  => ['screen' => 'order', 'orderId' => (string) $order->id],
+]);
+</code-block>
+<div class="callout note"><p>[[`array_filter` drops a `null` `env`, so Android devices are sent as `{provider, token}`. Cast `data` values to strings: push services only carry strings.||الدالة `array_filter` تحذف `env` إذا كانت `null`، فتُرسل أجهزة أندرويد بالشكل `{provider, token}`. حوّل قيم `data` إلى نصوص لأن خدمات الإشعارات تنقل النصوص فقط.]]</p></div>
+
+<h3>[[4. A test command||4. أمر Artisan للاختبار]]</h3>
+<p>[[A small Artisan command is handy for sending a test push to a user from the terminal:||أمر Artisan صغير مفيد لإرسال إشعار تجريبي لمستخدم من الطرفية:]]</p>
+<code-block lang="php" title="routes/console.php">
+use Illuminate\Support\Facades\Artisan;
+use Todi\Wasla\Wasla;
+
+Artisan::command('push:test {user}', function (Wasla $wasla, int $user) {
+    foreach (\App\Models\User::findOrFail($user)->devices as $d) {
+        $r = $wasla->send(array_filter($d->only(['provider', 'token', 'env'])), ['title' => 'Test', 'body' => 'Hello from Wasla']);
+        $this->line("{$r->provider} " . ($r->ok ? "ok {$r->id}" : "failed {$r->error} {$r->detail}"));
+    }
+});
+</code-block>
+<install>php artisan push:test 42</install>
+
+<h2>Symfony</h2>
+<p>[[Register the providers and `Wasla` as services. Symfony services are shared by default, so one instance is reused.||سجّل الخدمات و`Wasla` كـ services. خدمات Symfony مشتركة افتراضيًا، فتُستخدم نسخة واحدة.]]</p>
+<code-block lang="yaml" title="config/services.yaml">
+services:
+    Todi\Wasla\Provider\FcmProvider:
+        arguments: ['%kernel.project_dir%/var/push/firebase.json']
+    Todi\Wasla\Provider\HmsProvider:
+        arguments: ['%env(HMS_APP_ID)%', '%env(HMS_APP_SECRET)%']
+    Todi\Wasla\Wasla:
+        arguments:
+            $fcm: '@Todi\Wasla\Provider\FcmProvider'
+            $hms: '@Todi\Wasla\Provider\HmsProvider'
+</code-block>
+<p>[[Then type-hint `Todi\Wasla\Wasla` in a controller or a Messenger handler.||ثم اطلب `Todi\Wasla\Wasla` في الـ controller أو في Messenger handler.]]</p>
+
+<h2>[[Plain PHP||PHP العادي]]</h2>
+<p>[[In a long-running worker, create `$wasla` once at the top of the script. In a classic request-per-process setup (PHP-FPM) a new instance per request works too; it just fetches a new OAuth token each time.||في الـ worker الذي يعمل لفترة طويلة، أنشئ `$wasla` مرة واحدة في بداية السكريبت. في الإعداد التقليدي حيث لكل طلب عملية (PHP-FPM) يمكن إنشاء نسخة لكل طلب، لكنها ستطلب توكن OAuth جديدًا في كل مرة.]]</p>
+<code-block lang="php" title="send-test.php">
+require __DIR__ . '/vendor/autoload.php';
+
+use Todi\Wasla\Wasla;
+use Todi\Wasla\Provider\FcmProvider;
+
+$wasla = new Wasla(fcm: new FcmProvider(__DIR__ . '/firebase.json'));
+$r = $wasla->send(['provider' => 'fcm', 'token' => $argv[1]], ['title' => 'Test', 'body' => 'Hello']);
+echo $r->ok ? "sent {$r->id}\n" : "failed {$r->error}: {$r->detail}\n";
+</code-block>
+<p>[[PHP has no `close()`: connections are released when the process ends.||لا توجد دالة `close()` في PHP: تُغلق الاتصالات عند انتهاء العملية.]]</p>
+
+<h2>[[Custom providers and testing||خدمات مخصصة والاختبار]]</h2>
+<p>[[Anything that implements `PushProvider` can be passed after the named providers. A custom provider with the same `name()` replaces the built-in one.||أي كائن يطبّق `PushProvider` يمكن تمريره بعد الخدمات المسماة. الخدمة المخصصة التي ترجع نفس `name()` تحل محل الخدمة المدمجة.]]</p>
+<code-block lang="php">
+use Todi\Wasla\Provider\PushProvider;
+use Todi\Wasla\SendResult;
+
+final class FakeFcm implements PushProvider
+{
+    public array $sent = [];
+    public function name(): string { return 'fcm'; }
+    public function send(array $device, array $message): SendResult
+    {
+        $this->sent[] = [$device, $message];
+        return new SendResult(true, 'fcm', $device['token'], 'test-id');
+    }
+}
+
+$wasla = new Wasla(null, null, null, new FakeFcm());
+</code-block>
+<p>[[To test the real providers without the network, implement `Todi\Wasla\Http\HttpClient` (one method, `post(string $url, array $headers, string $body, bool $http2 = false): HttpResponse`) and pass it to the provider. `FcmProvider::buildRequest($device, $message)` and `ApnsProvider::buildRequest($message)` return the exact request Wasla would send.||لاختبار الخدمات الحقيقية بدون شبكة، طبّق `Todi\Wasla\Http\HttpClient` (دالة واحدة `post(string $url, array $headers, string $body, bool $http2 = false): HttpResponse`) ومرّره للخدمة. الدالتان `FcmProvider::buildRequest($device, $message)` و`ApnsProvider::buildRequest($message)` ترجعان الطلب الذي سترسله Wasla بالضبط.]]</p>
+<code-block lang="php">
+use Todi\Wasla\Http\{HttpClient, HttpResponse};
+
+$http = new class implements HttpClient {
+    public function post(string $url, array $headers, string $body, bool $http2 = false): HttpResponse
+    {
+        return str_contains($url, 'oauth2')
+            ? new HttpResponse(200, '{"access_token":"t","expires_in":3600}')
+            : new HttpResponse(200, '{"name":"projects/p/messages/1"}');
+    }
+};
+$fcm = new FcmProvider('/path/firebase.json', $http);
+</code-block>
+
+<h2>[[Troubleshooting||حل المشكلات]]</h2>
+<div class="tablewrap"><table>
+  <thead><tr><th>[[Symptom||العَرَض]]</th><th>[[Cause and fix||السبب والحل]]</th></tr></thead>
+  <tbody>
+    <tr><td>`InvalidArgumentException: wasla: configure at least one of fcm, hms or apns`</td><td>[[No provider was passed to `new Wasla(...)`.||لم تُمرَّر أي خدمة إلى `new Wasla(...)`.]]</td></tr>
+    <tr><td>`wasla: FCM service account needs project_id, client_email and private_key`</td><td>[[The file is not a service account key (for example it is `google-services.json`).||الملف ليس مفتاح حساب خدمة (مثلًا هو `google-services.json`).]]</td></tr>
+    <tr><td>`wasla: HMS needs appId and appSecret`</td><td>[[`getenv()` returned an empty string. Check the environment of the PHP process (FPM pools do not see your shell variables).||الدالة `getenv()` رجعت نصًا فارغًا. تحقق من متغيرات بيئة عملية PHP (عمليات FPM لا ترى متغيرات الـ shell).]]</td></tr>
+    <tr><td>`wasla: APNs needs key, keyId, teamId and bundleId`</td><td>[[One of the four APNs arguments is empty.||أحد معاملات APNs الأربعة فارغ.]]</td></tr>
+    <tr><td>`error: "PROVIDER_NOT_CONFIGURED"`</td><td>[[The device's provider has no credentials in this instance.||خدمة الجهاز ليس لها مفاتيح في هذه النسخة.]]</td></tr>
+    <tr><td>`error: "AUTH_FAILED"`</td><td>[[Google or Huawei rejected the credentials; `detail` holds the OAuth response. Check the key and the server clock.||رفضت جوجل أو هواوي المفاتيح، والحقل `detail` فيه رد OAuth. تحقق من المفتاح ومن ساعة السيرفر.]]</td></tr>
+    <tr><td>`error: "NETWORK_ERROR"` [[on APNs||مع APNs]]</td><td>[[Often a libcurl without HTTP/2. See the requirements above.||غالبًا libcurl لا يدعم HTTP/2. راجع المتطلبات بالأعلى.]]</td></tr>
+    <tr><td>`error: "BadDeviceToken"`</td><td>[[A sandbox token sent to production, or the reverse. Store and pass `env`.||توكن sandbox أُرسل إلى production أو العكس. خزّن `env` ومرّره.]]</td></tr>
+  </tbody>
+</table></div>
+<p>[[All codes are listed in <a href="/docs/reference/results/">Send results and errors</a>.||كل الأكواد موجودة في <a href="/docs/reference/results/">نتائج الإرسال والأخطاء</a>.]]</p>

@@ -1,0 +1,95 @@
+<p class="lead">[[Each Wasla package is versioned on its own. This page collects every package's changelog, newest first. The source files live next to each package on GitHub.||كل مكتبة في Wasla لها إصداراتها الخاصة. تجمع هذه الصفحة سجل تغييرات كل المكتبات، الأحدث أولًا. الملفات الأصلية موجودة بجوار كل مكتبة على GitHub.]]</p>
+
+<div class="tablewrap"><table>
+  <thead><tr><th>[[Package||المكتبة]]</th><th>[[Latest||أحدث إصدار]]</th><th>[[Install||التثبيت]]</th></tr></thead>
+  <tbody>
+    <tr><td>[[Android (native)||أندرويد (Native)]]</td><td><code>0.1.1</code></td><td><code>com.github.TodiDigitalServices:wasla:v0.1.1</code></td></tr>
+    <tr><td>Flutter</td><td><code>0.1.0</code></td><td><code>flutter pub add wasla</code></td></tr>
+    <tr><td>[[iOS and macOS (Swift)||iOS وmacOS (Swift)]]</td><td><code>0.1.0</code></td><td><code>https://github.com/TodiDigitalServices/wasla</code></td></tr>
+    <tr><td>Node.js</td><td><code>0.1.0</code></td><td><code>npm install @todiai/wasla</code></td></tr>
+    <tr><td>PHP</td><td><code>0.1.0</code></td><td><code>composer require todiai/wasla</code></td></tr>
+    <tr><td>Python</td><td><code>0.1.0</code></td><td><code>pip install todiai-wasla</code></td></tr>
+    <tr><td>Go</td><td><code>0.1.0</code></td><td><code>go get github.com/TodiDigitalServices/wasla/server-go</code></td></tr>
+  </tbody>
+</table></div>
+
+<div class="release">
+  <h2>[[Android (native)||أندرويد (Native)]] <span class="ver">0.1.1</span></h2>
+  <ul>
+    <li>[[Works in apps built with Kotlin 2.1 and newer (0.1.0 needed Kotlin 2.3+).||تعمل في التطبيقات المبنية بـ Kotlin 2.1 وما بعده (الإصدار 0.1.0 كان يحتاج Kotlin 2.3 أو أحدث).]]</li>
+  </ul>
+  <p><a href="https://github.com/TodiDigitalServices/wasla/blob/main/android/CHANGELOG.md">android/CHANGELOG.md</a> · <a href="/docs/android/">[[Android guide||دليل أندرويد]]</a></p>
+</div>
+
+<div class="release">
+  <h2>[[Android (native)||أندرويد (Native)]] <span class="ver">0.1.0</span></h2>
+  <ul>
+    <li>[[First release: runtime choice between FCM and Huawei Push Kit, one build for Google Play and AppGallery.||الإصدار الأول: اختيار بين FCM وHuawei Push Kit وقت التشغيل، ونسخة واحدة لـ Google Play وAppGallery.]]</li>
+    <li>[[`Wasla.init`, listener for token / message / tap, `initialMessage`, `handleNewIntent`, `deleteToken`.||‏`Wasla.init`، ومستمع للتوكن والرسائل والضغط، و`initialMessage` و`handleNewIntent` و`deleteToken`.]]</li>
+  </ul>
+</div>
+
+<div class="release">
+  <h2>Flutter <span class="ver">0.1.0</span></h2>
+  <ul>
+    <li>[[First release: one API over FCM, Huawei HMS Push Kit and APNs.||الإصدار الأول: واجهة واحدة فوق FCM وHuawei HMS Push Kit وAPNs.]]</li>
+    <li>[[Runtime provider detection on Android (one build for Google Play and AppGallery).||اكتشاف الخدمة وقت التشغيل على أندرويد (نسخة واحدة لـ Google Play وAppGallery).]]</li>
+    <li>[[macOS support (APNs).||دعم macOS ‏(APNs).]]</li>
+    <li>[[`init`, `onTokenRefresh`, `onMessage`, `onOpened`, `getInitialMessage`, `deleteToken`.||‏`init` و`onTokenRefresh` و`onMessage` و`onOpened` و`getInitialMessage` و`deleteToken`.]]</li>
+  </ul>
+  <p><a href="https://github.com/TodiDigitalServices/wasla/blob/main/flutter/CHANGELOG.md">flutter/CHANGELOG.md</a> · <a href="/docs/flutter/">[[Flutter guide||دليل Flutter]]</a></p>
+</div>
+
+<div class="release">
+  <h2>[[iOS and macOS (Swift)||iOS وmacOS (Swift)]] <span class="ver">0.1.0</span></h2>
+  <ul>
+    <li>[[First release: APNs registration for iOS and macOS with sandbox / production detection.||الإصدار الأول: تسجيل APNs على iOS وmacOS مع تحديد بيئة sandbox أو production.]]</li>
+    <li>[[`register`, `onMessage`, `onOpened`, `onToken`, `takeInitialMessage`, `deleteToken`.||‏`register` و`onMessage` و`onOpened` و`onToken` و`takeInitialMessage` و`deleteToken`.]]</li>
+  </ul>
+  <p><a href="https://github.com/TodiDigitalServices/wasla/blob/main/apple/CHANGELOG.md">apple/CHANGELOG.md</a> · <a href="/docs/ios/">[[Swift guide||دليل Swift]]</a></p>
+</div>
+
+<div class="release">
+  <h2>[[Node.js server||سيرفر Node.js]] <span class="ver">0.1.0</span></h2>
+  <ul>
+    <li>[[First release: `Wasla.send` and `sendMany` routing to FCM HTTP v1, HMS Push Kit and APNs (HTTP/2, .p8).||الإصدار الأول: ‏`Wasla.send` و`sendMany` مع التوجيه إلى FCM HTTP v1 وHMS Push Kit وAPNs ‏(HTTP/2 ومفتاح .p8).]]</li>
+    <li>[[Zero runtime dependencies. Dead-token detection via `invalidToken`.||بدون أي اعتماديات وقت التشغيل. اكتشاف التوكنات الميتة عبر `invalidToken`.]]</li>
+  </ul>
+  <p><a href="https://github.com/TodiDigitalServices/wasla/blob/main/server-node/CHANGELOG.md">server-node/CHANGELOG.md</a> · <a href="/docs/server/node/">[[Node.js guide||دليل Node.js]]</a></p>
+</div>
+
+<div class="release">
+  <h2>[[PHP server||سيرفر PHP]] <span class="ver">0.1.0</span></h2>
+  <ul>
+    <li>[[First release: FCM HTTP v1, Huawei Push Kit v1 and APNs (HTTP/2, .p8 token auth) behind one `Wasla::send`.||الإصدار الأول: ‏FCM HTTP v1 وHuawei Push Kit v1 وAPNs ‏(HTTP/2 والمصادقة بمفتاح .p8) خلف `Wasla::send` واحد.]]</li>
+    <li>[[`sendMany`, `Wasla::invalidTokens`, injectable HTTP client.||‏`sendMany` و`Wasla::invalidTokens` وإمكانية تمرير عميل HTTP خاص.]]</li>
+  </ul>
+  <p><a href="https://github.com/TodiDigitalServices/wasla/blob/main/server-php/CHANGELOG.md">server-php/CHANGELOG.md</a> · <a href="/docs/server/php/">[[PHP guide||دليل PHP]]</a></p>
+</div>
+
+<div class="release">
+  <h2>[[Python server||سيرفر Python]] <span class="ver">0.1.0</span></h2>
+  <ul>
+    <li>[[First release: FCM HTTP v1, Huawei Push Kit v1 and APNs (HTTP/2, .p8 token auth) behind one `Wasla.send`.||الإصدار الأول: ‏FCM HTTP v1 وHuawei Push Kit v1 وAPNs ‏(HTTP/2 والمصادقة بمفتاح .p8) خلف `Wasla.send` واحد.]]</li>
+    <li>[[Async-first API (`send`, `send_many`) with blocking wrappers (`send_sync`, `send_many_sync`).||واجهة غير متزامنة أساسًا (`send` و`send_many`) مع نسخ متزامنة (`send_sync` و`send_many_sync`).]]</li>
+    <li>[[`invalid_tokens`, `SendResult` dataclass, injectable `httpx` transport.||‏`invalid_tokens` وكلاس البيانات `SendResult` وإمكانية تمرير `httpx` transport خاص.]]</li>
+  </ul>
+  <p><a href="https://github.com/TodiDigitalServices/wasla/blob/main/server-python/CHANGELOG.md">server-python/CHANGELOG.md</a> · <a href="/docs/server/python/">[[Python guide||دليل Python]]</a></p>
+</div>
+
+<div class="release">
+  <h2>[[Go server||سيرفر Go]] <span class="ver">0.1.0</span></h2>
+  <ul>
+    <li>[[First release: FCM HTTP v1, Huawei Push Kit v1 and APNs (HTTP/2, .p8 token auth) behind one `Wasla.Send`.||الإصدار الأول: ‏FCM HTTP v1 وHuawei Push Kit v1 وAPNs ‏(HTTP/2 والمصادقة بمفتاح .p8) خلف `Wasla.Send` واحد.]]</li>
+    <li>[[`SendMany` (concurrent, order preserved), `InvalidTokens`, injectable `*http.Client`.||‏`SendMany` (متوازٍ مع الحفاظ على الترتيب) و`InvalidTokens` وإمكانية تمرير `*http.Client` خاص.]]</li>
+  </ul>
+  <p><a href="https://github.com/TodiDigitalServices/wasla/blob/main/server-go/CHANGELOG.md">server-go/CHANGELOG.md</a> · <a href="/docs/server/go/">[[Go guide||دليل Go]]</a></p>
+</div>
+
+<h2>[[Roadmap||خطة التطوير]]</h2>
+<ul>
+  <li>[[<b>v0.1 (released):</b> Flutter (Android FCM + HMS, iOS + macOS APNs), native Android, native Swift, Node.js, PHP, Python and Go servers.||<b>الإصدار 0.1 (متاح):</b> ‏Flutter (أندرويد FCM وHMS، وiOS وmacOS عبر APNs)، وأندرويد Native، وSwift Native، وسيرفرات Node.js وPHP وPython وGo.]]</li>
+  <li>[[<b>Next:</b> Web Push, background data handler in Dart.||<b>التالي:</b> ‏Web Push، ومعالج بيانات في الخلفية لـ Dart.]]</li>
+  <li>[[<b>Later:</b> React Native, HarmonyOS NEXT.||<b>لاحقًا:</b> ‏React Native وHarmonyOS NEXT.]]</li>
+</ul>
+<div class="callout note"><p>[[Want to follow releases? Watch the repository on GitHub and choose "Releases only".||تريد متابعة الإصدارات؟ فعّل Watch على المستودع في GitHub واختر "Releases only".]]</p></div>

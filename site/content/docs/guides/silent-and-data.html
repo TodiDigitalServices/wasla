@@ -1,0 +1,126 @@
+<p class="lead">[[A push message can carry a visible notification, custom data, or both. A message with data and no notification is a silent push. This guide explains what each kind does on every platform, what Wasla sends for each, and when you can rely on it.||يمكن أن تحمل رسالة الإشعار إشعارًا مرئيًا أو بيانات مخصصة أو الاثنين معًا. الرسالة التي تحمل بيانات بدون إشعار مرئي تسمى رسالة صامتة. يشرح هذا الدليل ما يحدث لكل نوع على كل منصة، وما ترسله Wasla في كل حالة، ومتى يمكنك الاعتماد عليه.]]</p>
+
+<h2>[[Three kinds of message||ثلاثة أنواع من الرسائل]]</h2>
+<div class="tablewrap"><table>
+  <thead><tr><th>[[Kind||النوع]]</th><th>[[Message fields||حقول الرسالة]]</th><th>[[What the user sees||ما يراه المستخدم]]</th><th>[[Reliability||الاعتمادية]]</th></tr></thead>
+  <tbody>
+    <tr><td>[[Notification||إشعار]]</td><td><code>title</code>, <code>body</code></td><td>[[A banner, shown by the system||لافتة يعرضها النظام]]</td><td class="yes">[[Reliable, even when the app is closed||مضمون حتى لو كان التطبيق مغلقًا]]</td></tr>
+    <tr><td>[[Notification with data||إشعار مع بيانات]]</td><td><code>title</code>, <code>body</code>, <code>data</code></td><td>[[A banner; your app gets the data when it runs or when the user taps||لافتة، ويستلم تطبيقك البيانات أثناء تشغيله أو عند الضغط على الإشعار]]</td><td class="yes">[[Reliable||مضمون]]</td></tr>
+    <tr><td>[[Silent (data only)||صامتة (بيانات فقط)]]</td><td><code>data</code>, <code>silent: true</code></td><td>[[Nothing||لا شيء]]</td><td>[[Best effort on every platform||غير مضمون على كل المنصات]]</td></tr>
+  </tbody>
+</table></div>
+
+<div class="callout warn"><p>[[<b>Rule of thumb:</b> anything the user must see goes in a visible notification. Use silent pushes only as a hint, for example "new messages are waiting, sync when you can", and make sure your app also syncs when it opens.||<b>قاعدة عامة:</b> كل ما يجب أن يراه المستخدم يُرسل كإشعار مرئي. استخدم الرسائل الصامتة كتنبيه فقط، مثل "توجد رسائل جديدة، زامن عندما تستطيع"، وتأكد أن تطبيقك يزامن أيضًا عند فتحه.]]</p></div>
+
+<h2>[[Sending data with a notification||إرسال بيانات مع الإشعار]]</h2>
+<p>[[Add a `data` object. Keys and values are strings: numbers, booleans and nested objects are not part of the contract, so convert them yourself (for example with `JSON.stringify` for a nested object). The Python SDK converts values to strings for you.||أضف كائن `data`. المفاتيح والقيم نصوص: الأرقام والقيم المنطقية والكائنات المتداخلة ليست جزءًا من الاتفاق، فحوّلها بنفسك (مثلًا باستخدام `JSON.stringify` للكائن المتداخل). مكتبة Python تحوّل القيم إلى نصوص تلقائيًا.]]</p>
+
+<code-tabs>
+<code-tab label="Node.js" lang="js">
+await wasla.send(device, {
+  title: "New message from Sara",
+  body: "Are we still on for tomorrow?",
+  data: { screen: "chat", chatId: "42" },
+});
+</code-tab>
+<code-tab label="PHP" lang="php">
+$wasla->send($device, [
+    'title' => 'New message from Sara',
+    'body'  => 'Are we still on for tomorrow?',
+    'data'  => ['screen' => 'chat', 'chatId' => '42'],
+]);
+</code-tab>
+<code-tab label="Python" lang="python">
+await wasla.send(device, {
+    "title": "New message from Sara",
+    "body": "Are we still on for tomorrow?",
+    "data": {"screen": "chat", "chatId": "42"},
+})
+</code-tab>
+<code-tab label="Go" lang="go">
+w.Send(ctx, device, wasla.Message{
+	Title: "New message from Sara",
+	Body:  "Are we still on for tomorrow?",
+	Data:  map[string]string{"screen": "chat", "chatId": "42"},
+})
+</code-tab>
+</code-tabs>
+
+<p>[[In the app the data arrives as `message.data`, a map of strings, in `onMessage` (app running) and `onOpened` (user tapped). See <a href="/docs/guides/deep-links/">Deep links and taps</a> for using it to open a screen.||في التطبيق تصل البيانات في `message.data` كخريطة نصوص، داخل `onMessage` (التطبيق يعمل) و`onOpened` (المستخدم ضغط على الإشعار). راجع <a href="/docs/guides/deep-links/">الروابط العميقة والضغط</a> لاستخدامها في فتح شاشة معينة.]]</p>
+
+<h2>[[Sending a silent message||إرسال رسالة صامتة]]</h2>
+<p>[[Set `silent` to true and leave out `title` and `body`. Wasla drops the visible part and lowers the priority to normal unless you set `priority` yourself.||اجعل `silent` بقيمة true ولا ترسل `title` أو `body`. تحذف Wasla الجزء المرئي وتخفض الأولوية إلى normal ما لم تحدد `priority` بنفسك.]]</p>
+
+<code-tabs>
+<code-tab label="Node.js" lang="js">
+await wasla.send(device, { silent: true, data: { sync: "inbox" } });
+</code-tab>
+<code-tab label="PHP" lang="php">
+$wasla->send($device, ['silent' => true, 'data' => ['sync' => 'inbox']]);
+</code-tab>
+<code-tab label="Python" lang="python">
+await wasla.send(device, {"silent": True, "data": {"sync": "inbox"}})
+</code-tab>
+<code-tab label="Go" lang="go">
+w.Send(ctx, device, wasla.Message{Silent: true, Data: map[string]string{"sync": "inbox"}})
+</code-tab>
+</code-tabs>
+
+<h3>[[What Wasla sends for a silent message||ما ترسله Wasla في الرسالة الصامتة]]</h3>
+<div class="tablewrap"><table>
+  <thead><tr><th>[[Provider||الخدمة]]</th><th>[[Request||الطلب]]</th></tr></thead>
+  <tbody>
+    <tr><td>FCM</td><td>[[No `notification` block, only `data`. `android.priority` is `NORMAL`. For FCM tokens on iOS, `aps.content-available: 1` with `apns-push-type: background` and `apns-priority: 5`.||بدون كتلة `notification`، فقط `data`. قيمة `android.priority` هي `NORMAL`. ولتوكنات FCM على iOS: `aps.content-available: 1` مع `apns-push-type: background` و`apns-priority: 5`.]]</td></tr>
+    <tr><td>Huawei Push Kit</td><td>[[No `notification` and no `android.notification`; `data` is sent as a JSON string, `android.urgency` is `NORMAL`.||بدون `notification` وبدون `android.notification`؛ تُرسل `data` كنص JSON، وقيمة `android.urgency` هي `NORMAL`.]]</td></tr>
+    <tr><td>APNs</td><td>[[`aps.content-available: 1`, header `apns-push-type: background`, `apns-priority: 5`. Your data keys sit next to `aps` in the payload.||`aps.content-available: 1` مع الترويسة `apns-push-type: background` و`apns-priority: 5`. مفاتيح بياناتك توضع بجوار `aps` في الحمولة.]]</td></tr>
+  </tbody>
+</table></div>
+<p>[[The full field mapping is in the <a href="/docs/reference/message/">message reference</a>.||التحويل الكامل لكل الحقول موجود في <a href="/docs/reference/message/">مرجع الرسالة</a>.]]</p>
+
+<h2>[[What each platform does with silent messages||ماذا تفعل كل منصة بالرسائل الصامتة]]</h2>
+
+<h3>[[iOS and macOS||iOS وmacOS]]</h3>
+<ul>
+  <li>[[Turn on <b>Background Modes → Remote notifications</b> in Xcode, or iOS will not deliver background pushes to your app.||فعّل <b>Background Modes ← Remote notifications</b> في Xcode، وإلا فلن يسلّم iOS رسائل الخلفية لتطبيقك.]]</li>
+  <li>[[iOS throttles silent pushes: it may delay them, batch them or drop them, based on battery, Low Power Mode and how often the user opens the app. A few per hour is a sensible ceiling.||يحدّ iOS من الرسائل الصامتة: قد يؤخرها أو يجمعها أو يتجاهلها حسب البطارية ووضع توفير الطاقة وعدد مرات فتح المستخدم للتطبيق. بضع رسائل في الساعة حد معقول.]]</li>
+  <li>[[After the user force-quits the app from the app switcher, iOS stops delivering silent pushes until the user opens it again.||بعد أن يغلق المستخدم التطبيق إجباريًا من مبدّل التطبيقات، يتوقف iOS عن تسليم الرسائل الصامتة حتى يفتحه المستخدم مرة أخرى.]]</li>
+  <li>[[In a native app, forward `application(_:didReceiveRemoteNotification:fetchCompletionHandler:)` to `Wasla.shared.didReceiveRemoteNotification(_:)`; the message then arrives in `onMessage`. The Flutter plugin does this for you.||في التطبيق الـ Native، مرّر `application(_:didReceiveRemoteNotification:fetchCompletionHandler:)` إلى `Wasla.shared.didReceiveRemoteNotification(_:)`؛ وستصل الرسالة في `onMessage`. إضافة Flutter تفعل ذلك تلقائيًا.]]</li>
+</ul>
+
+<code-block lang="swift" title="AppDelegate.swift">
+func application(
+  _ application: UIApplication,
+  didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+  fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
+) {
+  Wasla.shared.didReceiveRemoteNotification(userInfo)
+  completionHandler(.newData)
+}
+</code-block>
+
+<h3>[[Android with FCM||أندرويد مع FCM]]</h3>
+<ul>
+  <li>[[Data messages wake the app's `FirebaseMessagingService` (Wasla registers it for you). If your app's process is running and a listener is set, the message reaches `onMessage`.||رسائل البيانات توقظ `FirebaseMessagingService` الخاصة بالتطبيق (Wasla تسجلها لك). إذا كانت عملية التطبيق تعمل والمستمع مضبوطًا، تصل الرسالة إلى `onMessage`.]]</li>
+  <li>[[Normal priority messages can be delayed while the device is in Doze. Some manufacturers also stop background work for apps the user swiped away.||رسائل الأولوية العادية قد تتأخر أثناء وضع Doze. وبعض الشركات المصنّعة توقف العمل في الخلفية للتطبيقات التي أغلقها المستخدم بالسحب.]]</li>
+</ul>
+
+<h3>[[Huawei devices||أجهزة هواوي]]</h3>
+<ul>
+  <li>[[Huawei Push Kit does not start an app that is not running for a data message. Silent messages only reach your app while its process is alive.||لا يشغّل Huawei Push Kit تطبيقًا متوقفًا من أجل رسالة بيانات. الرسائل الصامتة تصل لتطبيقك فقط أثناء عمل العملية الخاصة به.]]</li>
+</ul>
+
+<h3>Flutter</h3>
+<ul>
+  <li>[[`Wasla.onMessage` fires while your app's process is running (foreground, or background but not killed). A Dart handler for messages that arrive while the app is killed is on the roadmap.||يعمل `Wasla.onMessage` أثناء عمل عملية التطبيق (في المقدمة، أو في الخلفية دون أن تُغلق). معالج Dart للرسائل التي تصل والتطبيق مغلق موجود في خطة التطوير.]]</li>
+</ul>
+
+<code-block lang="dart" title="lib/push.dart">
+Wasla.onMessage.listen((msg) {
+  if (msg.data['sync'] == 'inbox') inbox.refresh();
+});
+</code-block>
+
+<h2>[[Size limits||حدود الحجم]]</h2>
+<p>[[Each provider caps the payload at about 4 KB (APNs: 4096 bytes; FCM: 4000 bytes of data). Send an id and let the app fetch the rest from your API instead of sending whole records.||كل خدمة تحدد حجم الحمولة بحوالي 4 كيلوبايت (APNs: ‏4096 بايت؛ FCM: ‏4000 بايت للبيانات). أرسل معرّفًا ودع التطبيق يجلب الباقي من الـ API بدلًا من إرسال السجلات كاملة.]]</p>
+
+<div class="callout tip"><p>[[<b>Need a field Wasla does not model?</b> Use `overrides` to merge raw fields into the provider request, for example an FCM `fcm_options` block or an APNs header. See the <a href="/docs/reference/message/">message reference</a>.||<b>تحتاج حقلًا لا تدعمه Wasla مباشرة؟</b> استخدم `overrides` لدمج حقول خام في طلب الخدمة، مثل كتلة `fcm_options` في FCM أو ترويسة في APNs. راجع <a href="/docs/reference/message/">مرجع الرسالة</a>.]]</p></div>

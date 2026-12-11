@@ -1,0 +1,130 @@
+<p class="lead">[[Push tokens change and die: users reinstall apps, restore phones, sign out, or stop opening the app. Sending to dead tokens wastes requests and can get your sender throttled. This guide shows how to store registrations, keep them fresh, and delete exactly the ones the push services say are gone.||توكنات الإشعارات تتغير وتموت: المستخدمون يعيدون تثبيت التطبيقات، أو يستعيدون هواتفهم، أو يسجلون الخروج، أو يتوقفون عن فتح التطبيق. الإرسال إلى توكنات ميتة يهدر الطلبات وقد يؤدي إلى تقييد الإرسال. يوضح هذا الدليل كيف تخزن التسجيلات، وتحافظ على تحديثها، وتحذف بالضبط ما تقول خدمات الإشعارات إنه انتهى.]]</p>
+
+<h2>[[Store one row per device||سجل واحد لكل جهاز]]</h2>
+<p>[[A user can have a phone, a tablet and a Mac. Store each registration as its own row, keyed by the token, and link it to the user.||قد يملك المستخدم هاتفًا وجهازًا لوحيًا وجهاز Mac. خزّن كل تسجيل في سجل مستقل، مفتاحه التوكن، واربطه بالمستخدم.]]</p>
+
+<code-block lang="sql" title="schema.sql">
+CREATE TABLE push_devices (
+  token       TEXT PRIMARY KEY,
+  provider    TEXT NOT NULL,          -- 'fcm' | 'hms' | 'apns'
+  env         TEXT,                   -- 'sandbox' | 'production' (APNs only)
+  user_id     BIGINT NOT NULL REFERENCES users(id),
+  last_seen   TIMESTAMP NOT NULL DEFAULT now()
+);
+CREATE INDEX push_devices_user ON push_devices (user_id);
+</code-block>
+
+<p>[[Upsert on every registration, so the same token never appears twice and a device that changes hands moves to the new user:||نفّذ upsert مع كل تسجيل، حتى لا يتكرر نفس التوكن، والجهاز الذي ينتقل لمستخدم آخر يُربط بالمستخدم الجديد:]]</p>
+
+<code-block lang="sql" title="register.sql">
+INSERT INTO push_devices (token, provider, env, user_id, last_seen)
+VALUES ($1, $2, $3, $4, now())
+ON CONFLICT (token) DO UPDATE
+  SET provider = EXCLUDED.provider, env = EXCLUDED.env,
+      user_id = EXCLUDED.user_id, last_seen = now();
+</code-block>
+
+<h2>[[Send the registration at every launch||أرسل التسجيل عند كل تشغيل]]</h2>
+<p>[[Call init or register each time the app starts and send the result to your server. It is cheap, it refreshes `last_seen`, and it repairs anything that went wrong before.||استدعِ init أو register في كل مرة يبدأ فيها التطبيق وأرسل النتيجة إلى سيرفرك. العملية خفيفة، وتحدّث `last_seen`، وتصلح أي خطأ حدث سابقًا.]]</p>
+
+<h2>[[Listen for token changes||استمع لتغيّر التوكن]]</h2>
+<p>[[Providers can issue a new token while the app runs. Every client tells you, so you can upsert the new one.||قد تصدر الخدمات توكنًا جديدًا أثناء عمل التطبيق. كل مكتبات التطبيق تخبرك بذلك لتحفظ التوكن الجديد.]]</p>
+
+<code-tabs>
+<code-tab label="Flutter" lang="dart">
+Wasla.onTokenRefresh.listen((reg) => api.saveDevice(reg.toJson()));
+</code-tab>
+<code-tab label="Android" lang="kotlin">
+Wasla.setListener(object : WaslaListener {
+    override fun onToken(registration: WaslaRegistration) {
+        api.saveDevice(registration.toJson())
+    }
+})
+</code-tab>
+<code-tab label="iOS / macOS" lang="swift">
+Wasla.shared.onToken = { registration in
+  Task { try? await api.saveDevice(registration.toJSON()) }
+}
+</code-tab>
+</code-tabs>
+
+<h2>[[Delete tokens the provider says are dead||احذف التوكنات التي تقول الخدمة إنها ميتة]]</h2>
+<p>[[Every send result has an `invalidToken` flag (`invalid_token` in Python, `InvalidToken` in Go). It is true only when the provider says the token is gone for good: FCM `UNREGISTERED` or HTTP 404, APNs HTTP 410, `Unregistered` or `ExpiredToken`, Huawei `80300007`. Delete those rows.||كل نتيجة إرسال فيها علامة `invalidToken` (‏`invalid_token` في Python و`InvalidToken` في Go). تكون true فقط عندما تقول الخدمة إن التوكن انتهى نهائيًا: ‏FCM ‏`UNREGISTERED` أو HTTP 404، وAPNs ‏HTTP 410 أو `Unregistered` أو `ExpiredToken`، وهواوي `80300007`. احذف هذه السجلات.]]</p>
+
+<code-tabs>
+<code-tab label="Node.js" lang="js">
+import { invalidTokens } from "@todiai/wasla";
+
+const results = await wasla.sendMany(devices, { title: "Flash sale", body: "50% off today" });
+const dead = invalidTokens(results);
+if (dead.length) await db.query("DELETE FROM push_devices WHERE token = ANY($1)", [dead]);
+</code-tab>
+<code-tab label="PHP" lang="php">
+use Todi\Wasla\Wasla;
+
+$results = $wasla->sendMany($devices, ['title' => 'Flash sale', 'body' => '50% off today']);
+foreach (Wasla::invalidTokens($results) as $token) {
+    PushDevice::where('token', $token)->delete();
+}
+</code-tab>
+<code-tab label="Python" lang="python">
+from wasla import invalid_tokens
+
+results = await wasla.send_many(devices, {"title": "Flash sale", "body": "50% off today"})
+dead = invalid_tokens(results)
+if dead:
+    await db.execute("DELETE FROM push_devices WHERE token = ANY($1)", dead)
+</code-tab>
+<code-tab label="Go" lang="go">
+results := w.SendMany(ctx, devices, wasla.Message{Title: "Flash sale", Body: "50% off today"})
+if dead := wasla.InvalidTokens(results); len(dead) > 0 {
+	_, err := db.ExecContext(ctx, "DELETE FROM push_devices WHERE token = ANY($1)", pq.Array(dead))
+	if err != nil {
+		log.Print(err)
+	}
+}
+</code-tab>
+</code-tabs>
+
+<h3>[[Errors that do not mean "delete"||أخطاء لا تعني الحذف]]</h3>
+<div class="tablewrap"><table>
+  <thead><tr><th>[[Error||الخطأ]]</th><th>[[Meaning||المعنى]]</th><th>[[What to do||ماذا تفعل]]</th></tr></thead>
+  <tbody>
+    <tr><td><code>BadDeviceToken</code> (APNs)</td><td>[[Usually a sandbox token sent to production, or the reverse.||غالبًا توكن sandbox أُرسل إلى production أو العكس.]]</td><td>[[Check that you stored `env` from the app and pass it back. Do not delete.||تأكد أنك خزّنت `env` من التطبيق وأعدت إرساله. لا تحذف.]]</td></tr>
+    <tr><td><code>AUTH_FAILED</code></td><td>[[Your credentials were rejected.||مفاتيحك مرفوضة.]]</td><td>[[Fix the service account, app secret or .p8 key. The tokens are fine.||أصلح حساب الخدمة أو سر التطبيق أو مفتاح .p8. التوكنات سليمة.]]</td></tr>
+    <tr><td><code>NETWORK_ERROR</code>, <code>UNEXPECTED_ERROR</code>, <code>HTTP_5xx</code></td><td>[[A temporary problem.||مشكلة مؤقتة.]]</td><td>[[Retry later with backoff.||أعد المحاولة لاحقًا مع زيادة فترة الانتظار.]]</td></tr>
+    <tr><td><code>PROVIDER_NOT_CONFIGURED</code></td><td>[[No credentials for that provider on this server.||لا توجد مفاتيح لهذه الخدمة على هذا السيرفر.]]</td><td>[[Configure the provider. Do not delete.||أعدّ الخدمة. لا تحذف.]]</td></tr>
+  </tbody>
+</table></div>
+<p>[[The complete list is in <a href="/docs/reference/results/">Send results and errors</a>.||القائمة الكاملة في <a href="/docs/reference/results/">نتائج الإرسال والأخطاء</a>.]]</p>
+
+<h2>[[Delete the token on sign-out||احذف التوكن عند تسجيل الخروج]]</h2>
+<p>[[When a user signs out, delete the row on your server and unregister the device, so the next person who uses the phone does not get their notifications.||عندما يسجل المستخدم الخروج، احذف السجل من سيرفرك وألغِ تسجيل الجهاز، حتى لا يستقبل الشخص التالي الذي يستخدم الهاتف إشعاراته.]]</p>
+
+<code-tabs>
+<code-tab label="Flutter" lang="dart">
+Future<void> signOut() async {
+  await api.deleteDevice();     // remove the row on your server first
+  await Wasla.deleteToken();
+}
+</code-tab>
+<code-tab label="Android" lang="kotlin">
+lifecycleScope.launch {
+    api.deleteDevice()
+    Wasla.deleteToken(this@MainActivity)
+}
+</code-tab>
+<code-tab label="iOS / macOS" lang="swift">
+try await api.deleteDevice()
+Wasla.shared.deleteToken()
+</code-tab>
+</code-tabs>
+
+<h2>[[Clean up devices that went quiet||نظّف الأجهزة غير النشطة]]</h2>
+<p>[[Some devices never come back but are not reported as dead for a while, for example a phone in a drawer. If the app sends its registration at each launch, `last_seen` tells you which devices are still in use. Remove the ones not seen for a long time, for example 90 days:||بعض الأجهزة لا تعود أبدًا لكن لا يتم الإبلاغ عنها كميتة لفترة، مثل هاتف متروك في درج. إذا كان التطبيق يرسل تسجيله عند كل تشغيل، فإن `last_seen` يخبرك بالأجهزة التي ما زالت مستخدمة. احذف الأجهزة التي لم تظهر منذ مدة طويلة، مثل 90 يومًا:]]</p>
+
+<code-block lang="sql" title="cleanup.sql">
+DELETE FROM push_devices WHERE last_seen < now() - INTERVAL '90 days';
+</code-block>
+
+<div class="callout tip"><p>[[<b>Keep the provider with the token.</b> Never guess the provider from the token's format. The app reports it; store it and send it back as it is.||<b>احفظ الخدمة مع التوكن.</b> لا تخمّن الخدمة من شكل التوكن أبدًا. التطبيق يحددها؛ خزّنها وأعد إرسالها كما هي.]]</p></div>

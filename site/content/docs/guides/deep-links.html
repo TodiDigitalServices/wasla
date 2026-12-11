@@ -1,0 +1,147 @@
+<p class="lead">[[When the user taps a notification, they expect to land on the thing it was about: the order, the chat, the invoice. Put a route in the message's `data`, then handle the tap in three situations: the app is running, the app is in the background, and the app was not running at all.||عندما يضغط المستخدم على إشعار، يتوقع أن يصل إلى ما يتحدث عنه: الطلب أو المحادثة أو الفاتورة. ضع مسارًا داخل `data` في الرسالة، ثم تعامل مع الضغط في ثلاث حالات: التطبيق يعمل، أو في الخلفية، أو لم يكن يعمل إطلاقًا.]]</p>
+
+<h2>[[Put the route in data||ضع المسار داخل data]]</h2>
+<p>[[Send the screen and the ids it needs as string values. Keep it small: the app can fetch details from your API.||أرسل اسم الشاشة والمعرّفات التي تحتاجها كقيم نصية. اجعلها صغيرة: يمكن للتطبيق جلب التفاصيل من الـ API.]]</p>
+
+<code-tabs>
+<code-tab label="Node.js" lang="js">
+await wasla.send(device, {
+  title: "Your order arrived",
+  body: "Tap to rate the delivery",
+  data: { screen: "order", orderId: "7" },
+});
+</code-tab>
+<code-tab label="PHP" lang="php">
+$wasla->send($device, [
+    'title' => 'Your order arrived',
+    'body'  => 'Tap to rate the delivery',
+    'data'  => ['screen' => 'order', 'orderId' => '7'],
+]);
+</code-tab>
+<code-tab label="Python" lang="python">
+await wasla.send(device, {
+    "title": "Your order arrived",
+    "body": "Tap to rate the delivery",
+    "data": {"screen": "order", "orderId": "7"},
+})
+</code-tab>
+<code-tab label="Go" lang="go">
+w.Send(ctx, device, wasla.Message{
+	Title: "Your order arrived",
+	Body:  "Tap to rate the delivery",
+	Data:  map[string]string{"screen": "order", "orderId": "7"},
+})
+</code-tab>
+</code-tabs>
+
+<h2>[[The three tap situations||حالات الضغط الثلاث]]</h2>
+<div class="tablewrap"><table>
+  <thead><tr><th>[[App state when tapped||حالة التطبيق عند الضغط]]</th><th>Flutter</th><th>Android</th><th>iOS / macOS</th></tr></thead>
+  <tbody>
+    <tr><td>[[Running in the foreground or background||يعمل في المقدمة أو الخلفية]]</td><td><code>Wasla.onOpened</code></td><td><code>WaslaListener.onOpened</code> [[via||عبر]] <code>handleNewIntent</code></td><td><code>Wasla.shared.onOpened</code></td></tr>
+    <tr><td>[[Not running (cold start)||غير مُشغَّل (تشغيل من البداية)]]</td><td><code>Wasla.getInitialMessage()</code></td><td><code>Wasla.initialMessage(activity)</code></td><td><code>Wasla.shared.takeInitialMessage()</code></td></tr>
+  </tbody>
+</table></div>
+<p>[[The initial message is returned once; later calls return null. Read it once, at startup, after your router is ready.||الرسالة الأولى تُرجع مرة واحدة فقط؛ والاستدعاءات التالية ترجع null. اقرأها مرة واحدة عند البدء بعد أن يكون نظام التنقل جاهزًا.]]</p>
+
+<h2>Flutter</h2>
+<p>[[Listen to `onOpened` and read `getInitialMessage()` in the same place, and send both to one function.||استمع إلى `onOpened` واقرأ `getInitialMessage()` في نفس المكان، ومرّر الاثنين إلى دالة واحدة.]]</p>
+
+<code-block lang="dart" title="lib/push.dart">
+import 'package:go_router/go_router.dart';
+import 'package:wasla/wasla.dart';
+
+void openFromPush(GoRouter router, WaslaMessage msg) {
+  switch (msg.data['screen']) {
+    case 'order':
+      router.push('/orders/${msg.data['orderId']}');
+    case 'chat':
+      router.push('/chats/${msg.data['chatId']}');
+    default:
+      router.go('/');
+  }
+}
+
+Future<void> setUpTaps(GoRouter router) async {
+  Wasla.onOpened.listen((msg) => openFromPush(router, msg)); // running or in background
+
+  final initial = await Wasla.getInitialMessage();            // launched by a tap
+  if (initial != null) openFromPush(router, initial);
+}
+</code-block>
+
+<p>[[With plain `Navigator`, keep a `GlobalKey<NavigatorState>` on your `MaterialApp` and push from it:||مع `Navigator` العادي، احتفظ بمفتاح `GlobalKey<NavigatorState>` في `MaterialApp` واستخدمه للانتقال:]]</p>
+
+<code-block lang="dart">
+final navigatorKey = GlobalKey<NavigatorState>();
+
+Wasla.onOpened.listen((msg) {
+  if (msg.data['screen'] == 'order') {
+    navigatorKey.currentState?.pushNamed('/order', arguments: msg.data['orderId']);
+  }
+});
+</code-block>
+
+<h2>[[Android (native)||أندرويد (Native)]]</h2>
+<p>[[On Android, FCM and Huawei Push Kit open your launcher activity with the message's data as intent extras. Read the cold-start tap in `onCreate`, and pass later taps to `Wasla.handleNewIntent` from `onNewIntent`; that call also forwards the tap to your listener's `onOpened`.||على أندرويد، يفتح FCM وHuawei Push Kit الـ Activity الرئيسية للتطبيق وتكون بيانات الرسالة داخل الـ intent extras. اقرأ ضغطة التشغيل الأول في `onCreate`، ومرّر الضغطات التالية إلى `Wasla.handleNewIntent` من داخل `onNewIntent`؛ وهذا الاستدعاء يمرر الضغطة أيضًا إلى `onOpened` في المستمع.]]</p>
+
+<code-block lang="kotlin" title="MainActivity.kt">
+class MainActivity : AppCompatActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        Wasla.setListener(object : WaslaListener {
+            override fun onOpened(message: WaslaMessage) = openFromPush(message)
+        })
+        Wasla.initialMessage(this)?.let { openFromPush(it) }  // launched by a tap
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        Wasla.handleNewIntent(intent)                          // goes to onOpened
+    }
+
+    private fun openFromPush(message: WaslaMessage) {
+        when (message.data["screen"]) {
+            "order" -> startActivity(OrderActivity.intent(this, message.data["orderId"]))
+        }
+    }
+}
+</code-block>
+
+<div class="callout note"><p>[[<b>Taps carry data only.</b> On Android the system shows the notification itself, so a tap message has the message `id` and your `data`, but no `title` or `body`. Put everything you need to route in `data`.||<b>الضغطة تحمل البيانات فقط.</b> على أندرويد يعرض النظام الإشعار بنفسه، لذلك رسالة الضغط تحتوي على `id` الرسالة و`data` الخاصة بك، بدون `title` أو `body`. ضع كل ما تحتاجه للتوجيه داخل `data`.]]</p></div>
+
+<p>[[Wasla marks an intent as handled, so rotating the screen or calling `initialMessage` again does not repeat the tap.||تعلّم Wasla الـ intent بأنه تمت معالجته، لذلك تدوير الشاشة أو استدعاء `initialMessage` مرة أخرى لا يكرر الضغطة.]]</p>
+
+<h2>[[iOS and macOS (native)||iOS وmacOS (Native)]]</h2>
+<p>[[Call `Wasla.shared.start(launchOptions:)` at launch so Wasla becomes the notification center delegate and keeps the notification that launched the app. Then read `takeInitialMessage()` and set `onOpened`.||استدعِ `Wasla.shared.start(launchOptions:)` عند التشغيل لتصبح Wasla مسؤولة عن الإشعارات وتحتفظ بالإشعار الذي شغّل التطبيق. ثم اقرأ `takeInitialMessage()` واضبط `onOpened`.]]</p>
+
+<code-block lang="swift" title="App.swift">
+@main
+struct ShopApp: App {
+  @UIApplicationDelegateAdaptor(AppDelegate.self) var delegate // calls Wasla.shared.start(launchOptions:)
+  @StateObject private var router = Router()
+
+  var body: some Scene {
+    WindowGroup {
+      ContentView()
+        .environmentObject(router)
+        .task {
+          if let first = Wasla.shared.takeInitialMessage() { router.open(first.data) }
+          Wasla.shared.onOpened = { message in router.open(message.data) }
+        }
+    }
+  }
+}
+</code-block>
+
+<p>[[Taps that happen before `onOpened` is set are kept: the first one becomes the initial message, later ones are delivered as soon as you set `onOpened`. Set it early, at app start, not inside a screen that may never appear.||الضغطات التي تحدث قبل ضبط `onOpened` يتم الاحتفاظ بها: الأولى تصبح الرسالة الأولى، والتالية تُسلَّم بمجرد ضبط `onOpened`. اضبطه مبكرًا عند بدء التطبيق، وليس داخل شاشة قد لا تظهر أبدًا.]]</p>
+
+<div class="callout warn"><p>[[<b>One notification delegate.</b> Wasla sets itself as the `UNUserNotificationCenter` delegate. If another library also does, only one of them receives taps. Call `start` after other SDKs set up, or remove the other delegate.||<b>مسؤول واحد عن الإشعارات.</b> تجعل Wasla نفسها الـ delegate لـ `UNUserNotificationCenter`. إذا فعلت مكتبة أخرى نفس الشيء، فستستقبل واحدة منهما فقط الضغطات. استدعِ `start` بعد إعداد المكتبات الأخرى، أو أزل الـ delegate الآخر.]]</p></div>
+
+<h2>[[Avoid handling a tap twice||تجنّب معالجة الضغطة مرتين]]</h2>
+<ul>
+  <li>[[Read the initial message in one place only. It is consumed on first read, but calling your router from two startup paths can still navigate twice.||اقرأ الرسالة الأولى في مكان واحد فقط. هي تُستهلك عند أول قراءة، لكن استدعاء نظام التنقل من مسارين عند البدء قد يسبب انتقالين.]]</li>
+  <li>[[Do not also route from `onMessage`: that stream is for messages that arrive while the app is open, not for taps.||لا توجّه المستخدم من `onMessage` أيضًا: هذا الحدث للرسائل التي تصل والتطبيق مفتوح، وليس للضغطات.]]</li>
+  <li>[[If you need to be strict, remember the last handled message `id` and ignore repeats.||إذا أردت دقة أكبر، احفظ `id` آخر رسالة تمت معالجتها وتجاهل التكرار.]]</li>
+  <li>[[Check that the user is signed in before opening a private screen; the tap can arrive after a logout.||تأكد أن المستخدم مسجّل الدخول قبل فتح شاشة خاصة؛ فقد تصل الضغطة بعد تسجيل الخروج.]]</li>
+</ul>

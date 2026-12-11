@@ -1,0 +1,250 @@
+<p class="lead">[[`todiai-wasla` sends one push message to Firebase Cloud Messaging, Huawei Push Kit or Apple APNs from Python, based on the device the app registered. It is async-first for FastAPI and other asyncio apps, with blocking wrappers for Django, Celery and scripts, and it never raises for delivery problems.||مكتبة `todiai-wasla` ترسل الإشعار من Python إلى Firebase Cloud Messaging أو Huawei Push Kit أو Apple APNs حسب الجهاز الذي سجّله التطبيق. مصممة أولًا للبرمجة غير المتزامنة (FastAPI وتطبيقات asyncio)، ومعها دوال متزامنة لـ Django وCelery والسكريبتات، ولا ترمي استثناءً عند فشل التوصيل.]]</p>
+
+<h2>[[Requirements||المتطلبات]]</h2>
+<ul>
+  <li>[[Python 3.9 or newer.||Python 3.9 أو أحدث.]]</li>
+  <li>[[Two dependencies, installed for you: `httpx[http2]` (HTTP/2 for APNs) and `cryptography` (JWT signing).||اعتماديتان تُثبتان تلقائيًا: `httpx[http2]` (لـ HTTP/2 مع APNs) و`cryptography` (لتوقيع JWT).]]</li>
+  <li>[[Credentials for the providers you use: <a href="/docs/setup/firebase/">Firebase</a>, <a href="/docs/setup/huawei/">Huawei</a>, <a href="/docs/setup/apple/">Apple</a>.||مفاتيح الخدمات التي تستخدمها: <a href="/docs/setup/firebase/">Firebase</a> و<a href="/docs/setup/huawei/">هواوي</a> و<a href="/docs/setup/apple/">أبل</a>.]]</li>
+</ul>
+
+<h2>[[Install||التثبيت]]</h2>
+<install>pip install todiai-wasla</install>
+<p>[[The package name is `todiai-wasla`; the import name is `wasla`.||اسم الحزمة `todiai-wasla`، واسم الاستيراد `wasla`.]]</p>
+
+<h2>[[Configure the providers||إعداد الخدمات]]</h2>
+<code-block lang="python" title="push.py">
+import os
+from wasla import Wasla, FcmProvider, HmsProvider, ApnsProvider
+
+wasla = Wasla(
+    # Firebase: Project settings > Service accounts > Generate new private key
+    fcm=FcmProvider(service_account="/secure/firebase-service-account.json"),
+    # Huawei: AppGallery Connect > Project settings > App information
+    hms=HmsProvider(os.environ["HMS_APP_ID"], os.environ["HMS_APP_SECRET"]),
+    # Apple: Certificates, Identifiers & Profiles > Keys (.p8)
+    apns=ApnsProvider(
+        key="/secure/AuthKey_ABC123DEFG.p8",
+        key_id="ABC123DEFG",
+        team_id="TEAMID1234",
+        bundle_id="com.example.app",
+    ),
+)
+</code-block>
+
+<h3>[[Constructors||الـ Constructors]]</h3>
+<code-block lang="python">
+Wasla(fcm=None, hms=None, apns=None, *, providers=None)
+
+FcmProvider(service_account, *, transport=None, timeout=30.0)
+
+HmsProvider(app_id, app_secret, *,
+            token_url="https://oauth-login.cloud.huawei.com/oauth2/v3/token",
+            api_base="https://push-api.cloud.huawei.com",
+            transport=None, timeout=30.0)
+
+ApnsProvider(key, key_id, team_id, bundle_id, production=None, *,
+             hosts=None, transport=None, timeout=30.0)
+</code-block>
+<div class="tablewrap"><table>
+  <thead><tr><th>[[Argument||المعامل]]</th><th>[[Meaning||المعنى]]</th></tr></thead>
+  <tbody>
+    <tr><td>`service_account`</td><td>[[A path, the JSON string, or a parsed `dict`. Needs `project_id`, `client_email` and `private_key`.||مسار الملف أو نص JSON أو `dict` بعد القراءة. يحتاج `project_id` و`client_email` و`private_key`.]]</td></tr>
+    <tr><td>`key`</td><td>[[A path to the `.p8` file or its PEM contents. Must be an EC (P-256) key.||مسار ملف `.p8` أو محتواه بصيغة PEM. يجب أن يكون مفتاح EC (P-256).]]</td></tr>
+    <tr><td>`production`</td><td>[[Default environment for devices without `env`: `None` or `True` means production, `False` means sandbox. A device's `"env": "sandbox"` always picks the sandbox host.||البيئة الافتراضية للأجهزة بدون `env`: القيمة `None` أو `True` تعني production و`False` تعني sandbox. الجهاز الذي يرسل `"env": "sandbox"` يُرسل دائمًا إلى sandbox.]]</td></tr>
+    <tr><td>`hosts`</td><td>[[Override the APNs hosts, for example `{"production": "http://127.0.0.1:8443"}`.||لتغيير عناوين APNs، مثل `{"production": "http://127.0.0.1:8443"}`.]]</td></tr>
+    <tr><td>`token_url`, `api_base`</td><td>[[Override the Huawei OAuth and push endpoints, for example a regional endpoint.||لتغيير عناوين OAuth والإرسال في هواوي، مثل نقطة إقليمية.]]</td></tr>
+    <tr><td>`transport`</td><td>[[An `httpx.AsyncBaseTransport`: `httpx.MockTransport` in tests, or a proxy transport.||كائن `httpx.AsyncBaseTransport`: مثل `httpx.MockTransport` في الاختبارات أو transport لـ proxy.]]</td></tr>
+    <tr><td>`timeout`</td><td>[[Request timeout in seconds, default `30.0`.||مهلة الطلب بالثواني، والافتراضي `30.0`.]]</td></tr>
+  </tbody>
+</table></div>
+
+<h2>[[Send to one device||الإرسال إلى جهاز واحد]]</h2>
+<code-block lang="python">
+# device is what the app sent you: {"provider": "fcm"|"hms"|"apns", "token": "...", "env": "sandbox"?}
+result = await wasla.send(device, {
+    "title": "طلبك وصل",
+    "body": "Order #7 is at your door",
+    "data": {"orderId": "7", "screen": "order"},
+})
+
+if result.ok:
+    print("sent", result.id)
+elif result.invalid_token:
+    await db.delete_device(device["token"])
+else:
+    log.warning("%s %s %s", result.provider, result.error, result.detail)
+</code-block>
+<p>[[`send` never raises for delivery problems. `SendResult` is a frozen dataclass with `provider`, `token`, `ok`, `id`, `status`, `error`, `detail` and `invalid_token`.||الدالة `send` لا ترمي استثناءً عند فشل التوصيل. `SendResult` هو dataclass ثابت يحتوي `provider` و`token` و`ok` و`id` و`status` و`error` و`detail` و`invalid_token`.]]</p>
+
+<h2>[[Send to many devices||الإرسال إلى أجهزة كثيرة]]</h2>
+<p>[[`send_many` sends concurrently (50 at a time by default) and keeps the order of `devices`.||الدالة `send_many` ترسل بالتوازي (50 في نفس الوقت افتراضيًا) وتحافظ على ترتيب `devices`.]]</p>
+<code-block lang="python">
+from wasla import invalid_tokens
+
+results = await wasla.send_many(devices, {"title": "Flash sale", "body": "50% off today"}, concurrency=20)
+for token in invalid_tokens(results):
+    await db.delete_device(token)
+</code-block>
+
+<h2>[[Message fields||حقول الرسالة]]</h2>
+<p>[[`title`, `body`, `data`, `image`, `sound`, `badge`, `silent`, `priority` (`"high"` or `"normal"`), `ttl` (seconds), `collapse_key` (or `collapseKey`), `channel_id` (or `channelId`) and `overrides` (`fcm`, `hms`, `apns.headers`, `apns.payload`). `data` values that are not strings are converted: numbers with `str()`, booleans to `"true"`/`"false"`, dicts and lists to JSON. See the <a href="/docs/reference/message/">message reference</a>.||الحقول هي `title` و`body` و`data` و`image` و`sound` و`badge` و`silent` و`priority` (`"high"` أو `"normal"`) و`ttl` (بالثواني) و`collapse_key` (أو `collapseKey`) و`channel_id` (أو `channelId`) و`overrides` (`fcm` و`hms` و`apns.headers` و`apns.payload`). القيم غير النصية في `data` تُحوّل تلقائيًا: الأرقام بـ `str()`، والقيم المنطقية إلى `"true"`/`"false"`، والقواميس والقوائم إلى JSON. راجع <a href="/docs/reference/message/">مرجع الرسالة</a>.]]</p>
+
+<h2>[[One instance per process||نسخة واحدة لكل عملية]]</h2>
+<p>[[Create one `Wasla` when the process starts and reuse it, so OAuth tokens, the APNs provider token and the APNs HTTP/2 connection are reused. Do not build a new instance per request.||أنشئ `Wasla` مرة واحدة عند بدء العملية وأعد استخدامها، حتى يُعاد استخدام توكنات OAuth وتوكن APNs واتصال HTTP/2. لا تنشئ نسخة جديدة لكل طلب.]]</p>
+
+<h3>FastAPI</h3>
+<code-block lang="python" title="main.py">
+from contextlib import asynccontextmanager
+from fastapi import FastAPI, Depends
+from pydantic import BaseModel
+from typing import Literal, Optional
+from wasla import Wasla, FcmProvider
+
+wasla = Wasla(fcm=FcmProvider(service_account="firebase.json"))
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    yield
+    await wasla.close()
+
+app = FastAPI(lifespan=lifespan)
+
+class Registration(BaseModel):
+    provider: Literal["fcm", "hms", "apns"]
+    token: str
+    env: Optional[Literal["sandbox", "production"]] = None
+
+@app.post("/devices", status_code=204)
+async def save_device(reg: Registration, user=Depends(current_user)):
+    await db.upsert_device(user.id, reg.model_dump(exclude_none=True))
+
+@app.post("/notify/{user_id}")
+async def notify(user_id: int):
+    devices = await db.devices_for(user_id)
+    results = await wasla.send_many(devices, {"title": "Hi", "body": "Hello from FastAPI"})
+    return {"sent": sum(r.ok for r in results)}
+</code-block>
+
+<h3>[[Django (sync views)||Django (عروض متزامنة)]]</h3>
+<p>[[Put the instance in a module and call the blocking methods. They run on a private background event loop owned by the instance, so connections and tokens are still reused between calls.||ضع النسخة في module واستدعِ الدوال المتزامنة. تعمل على event loop خاص في الخلفية تملكه النسخة، فيُعاد استخدام الاتصالات والتوكنات بين الاستدعاءات.]]</p>
+<code-block lang="python" title="myapp/push.py">
+from django.conf import settings
+from wasla import Wasla, FcmProvider, HmsProvider
+
+wasla = Wasla(
+    fcm=FcmProvider(service_account=settings.FIREBASE_SERVICE_ACCOUNT_PATH),
+    hms=HmsProvider(settings.HMS_APP_ID, settings.HMS_APP_SECRET),
+)
+</code-block>
+<code-block lang="python" title="myapp/views.py">
+import json
+from django.http import JsonResponse
+from django.views.decorators.http import require_POST
+from wasla import invalid_tokens
+from .models import Device
+from .push import wasla
+
+@require_POST
+def save_device(request):
+    reg = json.loads(request.body)
+    Device.objects.update_or_create(token=reg["token"], defaults={
+        "user": request.user, "provider": reg["provider"], "env": reg.get("env", ""),
+    })
+    return JsonResponse({"ok": True})
+
+def notify_user(user, message):
+    devices = [d.as_registration() for d in Device.objects.filter(user=user)]  # {"provider", "token", "env"?}
+    results = wasla.send_many_sync(devices, message)
+    Device.objects.filter(token__in=invalid_tokens(results)).delete()
+    return results
+</code-block>
+<p>[[In async Django views use `await wasla.send(...)` instead. Call `wasla.close_sync()` on shutdown if you need a clean exit.||في عروض Django غير المتزامنة استخدم `await wasla.send(...)`. واستدعِ `wasla.close_sync()` عند الإيقاف إذا احتجت خروجًا نظيفًا.]]</p>
+<div class="callout warn"><p>[[Do not call `send_sync` or `send_many_sync` from inside a running event loop (an `async def` view, a FastAPI route). Await `send` there.||لا تستدعِ `send_sync` أو `send_many_sync` من داخل event loop يعمل (عرض `async def` أو route في FastAPI). استخدم `await send` هناك.]]</p></div>
+
+<h3>Celery</h3>
+<code-block lang="python" title="myapp/tasks.py">
+from celery import shared_task
+from wasla import invalid_tokens
+from .models import Device
+from .push import wasla   # one instance per worker process
+
+@shared_task
+def send_push(user_id, message):
+    devices = [d.as_registration() for d in Device.objects.filter(user_id=user_id)]
+    results = wasla.send_many_sync(devices, message)
+    Device.objects.filter(token__in=invalid_tokens(results)).delete()
+    return [r.ok for r in results]
+</code-block>
+
+<h3>[[Scripts||السكريبتات]]</h3>
+<p>[[`Wasla` is a context manager in both styles: `with` closes the sync loop (`close_sync()`), `async with` closes the async connections (`close()`).||الصنف `Wasla` يعمل كـ context manager بالطريقتين: `with` يغلق الـ loop المتزامن (`close_sync()`)، و`async with` يغلق الاتصالات غير المتزامنة (`close()`).]]</p>
+<code-tabs>
+<code-tab label="Sync" lang="python">
+from wasla import Wasla, FcmProvider
+
+with Wasla(fcm=FcmProvider(service_account="firebase.json")) as w:
+    result = w.send_sync({"provider": "fcm", "token": TOKEN}, {"title": "Test", "body": "Hello"})
+    print(result)
+</code-tab>
+<code-tab label="Async" lang="python">
+import asyncio
+from wasla import Wasla, FcmProvider
+
+async def main():
+    async with Wasla(fcm=FcmProvider(service_account="firebase.json")) as w:
+        print(await w.send({"provider": "fcm", "token": TOKEN}, {"title": "Test", "body": "Hello"}))
+
+asyncio.run(main())
+</code-tab>
+</code-tabs>
+
+<h2>[[Custom providers||خدمات مخصصة]]</h2>
+<p>[[Pass anything with a `name` attribute and an `async send(device, message)` method in `providers`. One with the same `name` replaces a built-in provider.||مرّر أي كائن له خاصية `name` ودالة `async send(device, message)` في `providers`. الكائن الذي يحمل نفس `name` يحل محل الخدمة المدمجة.]]</p>
+<code-block lang="python">
+from wasla import Wasla, SendResult
+
+class FakeFcm:
+    name = "fcm"
+    def __init__(self):
+        self.sent = []
+    async def send(self, device, message):
+        self.sent.append((device, message))
+        return SendResult(provider="fcm", token=device["token"], ok=True, id="test")
+
+fake = FakeFcm()
+wasla = Wasla(providers=[fake])
+</code-block>
+
+<h2>[[Testing without the network||الاختبار بدون شبكة]]</h2>
+<p>[[Every provider accepts an `httpx` transport, so the real request building and response parsing run against a mock:||كل الخدمات تقبل transport من `httpx`، فيعمل بناء الطلب الحقيقي وتحليل الرد مع محاكاة:]]</p>
+<code-block lang="python">
+import httpx
+from wasla import Wasla, FcmProvider
+
+def handler(request: httpx.Request) -> httpx.Response:
+    if request.url.host == "oauth2.googleapis.com":
+        return httpx.Response(200, json={"access_token": "t", "expires_in": 3600})
+    return httpx.Response(404, json={"error": {"status": "NOT_FOUND",
+        "details": [{"errorCode": "UNREGISTERED"}], "message": "Requested entity was not found."}})
+
+fcm = FcmProvider(service_account="firebase.json", transport=httpx.MockTransport(handler))
+result = Wasla(fcm=fcm).send_sync({"provider": "fcm", "token": "old"}, {"title": "Hi"})
+assert result.invalid_token and result.error == "UNREGISTERED"
+</code-block>
+
+<h2>[[Troubleshooting||حل المشكلات]]</h2>
+<div class="tablewrap"><table>
+  <thead><tr><th>[[Symptom||العَرَض]]</th><th>[[Cause and fix||السبب والحل]]</th></tr></thead>
+  <tbody>
+    <tr><td>`ValueError: wasla: configure at least one of fcm, hms or apns`</td><td>[[No provider was passed to `Wasla(...)`.||لم تُمرَّر أي خدمة إلى `Wasla(...)`.]]</td></tr>
+    <tr><td>`wasla: FCM service account needs project_id, client_email and private_key`</td><td>[[The file is not a service account key (for example `google-services.json`).||الملف ليس مفتاح حساب خدمة (مثل `google-services.json`).]]</td></tr>
+    <tr><td>`wasla: HMS needs app_id and app_secret`</td><td>[[An empty app id or secret.||معرّف التطبيق أو السر فارغ.]]</td></tr>
+    <tr><td>`wasla: APNs needs key, key_id, team_id and bundle_id`</td><td>[[One of the four APNs arguments is empty.||أحد معاملات APNs الأربعة فارغ.]]</td></tr>
+    <tr><td>`wasla: the APNs key must be an EC (P-256) .p8 key`</td><td>[[The file is not an APNs auth key. Download the `.p8` from Certificates, Identifiers & Profiles, Keys.||الملف ليس مفتاح APNs. نزّل ملف `.p8` من Certificates, Identifiers & Profiles ثم Keys.]]</td></tr>
+    <tr><td>[[The app stalls while sending||التطبيق يتوقف أثناء الإرسال]]</td><td>[[`send_sync` was called inside a running event loop and blocks it. Use `await wasla.send(...)` there.||تم استدعاء `send_sync` داخل event loop يعمل فأوقفه. استخدم `await wasla.send(...)` هناك.]]</td></tr>
+    <tr><td>`error="PROVIDER_NOT_CONFIGURED"`</td><td>[[The device's provider has no credentials in this instance.||خدمة الجهاز ليس لها مفاتيح في هذه النسخة.]]</td></tr>
+    <tr><td>`error="AUTH_FAILED"`</td><td>[[Google or Huawei rejected the credentials; see `detail`. Check the key and the server clock.||رفضت جوجل أو هواوي المفاتيح، راجع `detail`. تحقق من المفتاح ومن ساعة السيرفر.]]</td></tr>
+    <tr><td>`error="BadDeviceToken"`</td><td>[[A sandbox token sent to production, or the reverse. Store and pass `env`.||توكن sandbox أُرسل إلى production أو العكس. خزّن `env` ومرّره.]]</td></tr>
+  </tbody>
+</table></div>
+<p>[[All codes are listed in <a href="/docs/reference/results/">Send results and errors</a>.||كل الأكواد موجودة في <a href="/docs/reference/results/">نتائج الإرسال والأخطاء</a>.]]</p>

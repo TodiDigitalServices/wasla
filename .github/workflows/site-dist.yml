@@ -1,0 +1,25 @@
+name: Website build branch
+# Copies site/ to the site-dist branch. Hostinger deploys wasla.todiai.com from that branch.
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", ".github/workflows/site-dist.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: site-dist
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Push site/ to site-dist
+        run: |
+          cd site
+          rm -rf content build.py CNAME __pycache__ 2>/dev/null || true
+          git init -q -b site-dist
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Website from ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" site-dist

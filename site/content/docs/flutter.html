@@ -1,0 +1,232 @@
+<p class="lead">[[The `wasla` Flutter plugin gives you one Dart API for push notifications on Android, iOS and macOS. On Android it picks Firebase Cloud Messaging or Huawei Push Kit at runtime, so one build works on Google Play and AppGallery. On Apple platforms it talks to APNs directly, with no Firebase.||إضافة `wasla` في Flutter تعطيك واجهة Dart واحدة للإشعارات على أندرويد وiOS وmacOS. على أندرويد تختار بين Firebase Cloud Messaging وHuawei Push Kit وقت التشغيل، فتعمل نسخة واحدة على Google Play وAppGallery. وعلى منصات أبل تتصل بـ APNs مباشرة بدون Firebase.]]</p>
+
+<div class="tablewrap"><table>
+  <thead><tr><th>[[Device||الجهاز]]</th><th>[[Channel||القناة]]</th><th>[[Minimum||الحد الأدنى]]</th></tr></thead>
+  <tbody>
+    <tr><td>[[Android with Google Play services||أندرويد عليه خدمات Google Play]]</td><td>FCM</td><td>`minSdk 24`</td></tr>
+    <tr><td>[[Huawei / Honor without Google services||هواوي / هونر بدون خدمات جوجل]]</td><td>Huawei Push Kit</td><td>`minSdk 24`</td></tr>
+    <tr><td>iPhone · iPad</td><td>APNs</td><td>iOS 15</td></tr>
+    <tr><td>Mac</td><td>APNs</td><td>macOS 12</td></tr>
+  </tbody>
+</table></div>
+
+<h2>[[Install||التثبيت]]</h2>
+<install>flutter pub add wasla</install>
+<p>[[Then import it wherever you set up push:||ثم استورد الحزمة في المكان الذي تجهّز فيه الإشعارات:]]</p>
+<code-block lang="dart" title="lib/push.dart">
+import 'package:wasla/wasla.dart';
+</code-block>
+
+<h2>[[Platform setup||إعداد المنصات]]</h2>
+<p>[[Set up only the platforms you ship. Each provider also needs an account and credentials for your server: see <a href="/docs/setup/firebase/">Firebase</a>, <a href="/docs/setup/huawei/">Huawei Push Kit</a> and <a href="/docs/setup/apple/">Apple</a>.||جهّز المنصات التي تنشر عليها فقط. كل خدمة تحتاج أيضًا حسابًا ومفاتيح لسيرفرك: راجع <a href="/docs/setup/firebase/">Firebase</a> و<a href="/docs/setup/huawei/">Huawei Push Kit</a> و<a href="/docs/setup/apple/">أبل</a>.]]</p>
+
+<h3>[[Android: Google devices (FCM)||أندرويد: أجهزة جوجل (FCM)]]</h3>
+<ol class="steps">
+  <li>[[Create a Firebase project and add your Android app with the same application id.||أنشئ مشروع Firebase وأضف تطبيق أندرويد بنفس الـ application id.]]</li>
+  <li>[[Put `google-services.json` in `android/app/`.||ضع ملف `google-services.json` داخل `android/app/`.]]</li>
+  <li>[[Declare and apply the Google services Gradle plugin.||عرّف إضافة Google services في Gradle وطبّقها.]]</li>
+</ol>
+<code-tabs>
+<code-tab label="android/settings.gradle.kts" lang="kotlin">
+plugins {
+    // ...
+    id("com.google.gms.google-services") version "4.6.0" apply false
+}
+</code-tab>
+<code-tab label="android/app/build.gradle.kts" lang="kotlin">
+plugins {
+    // ...
+    id("com.google.gms.google-services")
+}
+</code-tab>
+</code-tabs>
+<p>[[The plugin already declares the `POST_NOTIFICATIONS` permission and the FCM messaging service in its own manifest, so you do not add them yourself.||الإضافة تعلن بالفعل صلاحية `POST_NOTIFICATIONS` وخدمة رسائل FCM في الـ manifest الخاص بها، فلا تحتاج إلى إضافتها بنفسك.]]</p>
+
+<h3>[[Android: Huawei devices (optional)||أندرويد: أجهزة هواوي (اختياري)]]</h3>
+<p>[[Skip this for a Google Play-only app: Wasla then ships no Huawei code at all. Push Kit is a `compileOnly` dependency of the plugin, so Huawei support turns on only when your app adds it.||تجاوز هذا الجزء إذا كان تطبيقك على Google Play فقط: لن تضيف Wasla أي كود من هواوي. مكتبة Push Kit معرّفة كـ `compileOnly` داخل الإضافة، فلا يعمل دعم هواوي إلا عندما يضيفها تطبيقك.]]</p>
+<ol class="steps">
+  <li>[[Create the app in AppGallery Connect and enable Push Kit (<a href="/docs/setup/huawei/">step-by-step guide</a>).||أنشئ التطبيق في AppGallery Connect وفعّل Push Kit (<a href="/docs/setup/huawei/">الدليل خطوة بخطوة</a>).]]</li>
+  <li>[[Add Huawei's Maven repository and the Push Kit library.||أضف مستودع Maven الخاص بهواوي ومكتبة Push Kit.]]</li>
+  <li>[[Give Wasla your AppGallery app id in the manifest, or apply the `com.huawei.agconnect` Gradle plugin with `agconnect-services.json`, which writes the same value.||أعطِ Wasla معرّف التطبيق من AppGallery في الـ manifest، أو طبّق إضافة `com.huawei.agconnect` مع ملف `agconnect-services.json` الذي يكتب نفس القيمة.]]</li>
+  <li>[[Add your app's SHA-256 signing fingerprint in AppGallery Connect, or Huawei will not issue tokens.||أضف بصمة SHA-256 لتوقيع تطبيقك في AppGallery Connect، وإلا لن تصدر هواوي أي توكن.]]</li>
+</ol>
+<code-tabs>
+<code-tab label="android/build.gradle.kts" lang="kotlin">
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+        maven { url = uri("https://developer.huawei.com/repo/") }
+    }
+}
+</code-tab>
+<code-tab label="android/app/build.gradle.kts" lang="kotlin">
+dependencies {
+    implementation("com.huawei.hms:push:6.13.0.302")
+}
+</code-tab>
+<code-tab label="AndroidManifest.xml" lang="xml">
+<!-- android/app/src/main/AndroidManifest.xml, inside <application> -->
+<meta-data
+    android:name="com.huawei.hms.client.appid"
+    android:value="appid=YOUR_APP_ID" />
+</code-tab>
+</code-tabs>
+
+<div class="callout note"><p>[[<b>How the choice is made.</b> FCM when Google Play services are usable and Firebase is configured. Otherwise Huawei Push Kit, but only on a Huawei or Honor device with HMS Core and the Push Kit library in your app. Otherwise `init()` returns `null`. The check runs on every call; nothing is cached. Wasla never shows the HMS Core install prompt.||<b>كيف يتم الاختيار.</b> FCM عندما تكون خدمات Google Play متاحة وFirebase مُعدًّا. وإلا Huawei Push Kit، لكن فقط على جهاز هواوي أو هونر عليه HMS Core ومكتبة Push Kit موجودة في تطبيقك. وإلا ترجع `init()` القيمة `null`. يتم الفحص في كل استدعاء بدون تخزين مؤقت. ولا تعرض Wasla أبدًا رسالة تثبيت HMS Core.]]</p></div>
+
+<h3>iOS</h3>
+<ol class="steps">
+  <li>[[Open `ios/Runner.xcworkspace` in Xcode, select the Runner target, then <b>Signing & Capabilities</b>.||افتح `ios/Runner.xcworkspace` في Xcode، واختر هدف Runner، ثم تبويب <b>Signing & Capabilities</b>.]]</li>
+  <li>[[Add <b>Push Notifications</b>.||أضف <b>Push Notifications</b>.]]</li>
+  <li>[[Add <b>Background Modes</b> and tick <b>Remote notifications</b> (needed for silent pushes).||أضف <b>Background Modes</b> وفعّل <b>Remote notifications</b> (مطلوبة للإشعارات الصامتة).]]</li>
+  <li>[[Create an APNs key (`.p8`) for your server: see <a href="/docs/setup/apple/">Apple setup</a>.||أنشئ مفتاح APNs بصيغة `.p8` لسيرفرك: راجع <a href="/docs/setup/apple/">إعداد أبل</a>.]]</li>
+</ol>
+<div class="callout warn"><p>[[Wasla sets itself as the `UNUserNotificationCenter` delegate. If another plugin also does, only one of them receives foreground messages and taps.||تجعل Wasla نفسها الـ delegate لـ `UNUserNotificationCenter`. إذا فعلت إضافة أخرى نفس الشيء، فستستقبل واحدة منهما فقط رسائل الواجهة والضغطات.]]</p></div>
+
+<h3>macOS</h3>
+<ol class="steps">
+  <li>[[Open `macos/Runner.xcworkspace`, select your team and add the <b>Push Notifications</b> capability.||افتح `macos/Runner.xcworkspace`، واختر الفريق (team)، وأضف إمكانية <b>Push Notifications</b>.]]</li>
+  <li>[[That is all: Wasla adds the APNs callbacks to your app delegate itself.||هذا كل شيء: تضيف Wasla استدعاءات APNs إلى الـ app delegate بنفسها.]]</li>
+</ol>
+<p>[[If your `AppDelegate` already implements `application(_:didRegisterForRemoteNotificationsWithDeviceToken:)`, Wasla does not replace it. Forward the token yourself:||إذا كان `AppDelegate` لديك ينفّذ بالفعل `application(_:didRegisterForRemoteNotificationsWithDeviceToken:)` فلن تستبدله Wasla. مرّر التوكن بنفسك:]]</p>
+<code-block lang="swift" title="macos/Runner/AppDelegate.swift">
+import wasla
+
+// In your existing implementations:
+func application(_ application: NSApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+  // ... your own code
+  WaslaPlugin.didRegister(deviceToken: deviceToken)
+}
+
+func application(_ application: NSApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+  WaslaPlugin.didFailToRegister(error: error)
+}
+</code-block>
+
+<h2>[[Initialize and register||التهيئة والتسجيل]]</h2>
+<p>[[Call `Wasla.init()` once the user is signed in. It picks the provider, asks for notification permission and returns the registration to store on your server, or `null` when the device has no push channel.||استدعِ `Wasla.init()` بعد تسجيل دخول المستخدم. تختار الخدمة، وتطلب صلاحية الإشعارات، وترجع التسجيل الذي تخزّنه على سيرفرك، أو `null` إذا لم يكن على الجهاز قناة إشعارات.]]</p>
+<code-block lang="dart" title="lib/push.dart" hl="4-5">
+import 'package:wasla/wasla.dart';
+
+Future<void> setUpPush() async {
+  final reg = await Wasla.init();
+  if (reg != null) await myApi.saveDevice(reg.toJson()); // {provider, token, env?}
+
+  Wasla.onTokenRefresh.listen((reg) => myApi.saveDevice(reg.toJson()));
+  Wasla.onMessage.listen((msg) => print('${msg.title}: ${msg.data}'));  // app in foreground
+  Wasla.onOpened.listen((msg) => openScreen(msg.data));                 // user tapped a notification
+
+  final initial = await Wasla.getInitialMessage();                       // app launched by a tap
+  if (initial != null) openScreen(initial.data);
+}
+</code-block>
+<p>[[`init` takes two optional named parameters:||تقبل `init` معاملين اختياريين بالاسم:]]</p>
+<ul>
+  <li>[[`requestPermission` (default `true`): ask for notification permission first. Pass `false` to ask later with `Wasla.requestPermission()`.||`requestPermission` (الافتراضي `true`): اطلب صلاحية الإشعارات أولًا. مرّر `false` لتطلبها لاحقًا بـ `Wasla.requestPermission()`.]]</li>
+  <li>[[`showInForeground` (default `true`): on iOS and macOS, show the system banner while the app is open. Pass `false` to only receive `onMessage` and show your own UI.||`showInForeground` (الافتراضي `true`): على iOS وmacOS اعرض بانر النظام أثناء فتح التطبيق. مرّر `false` لتستقبل `onMessage` فقط وتعرض واجهتك الخاصة.]]</li>
+</ul>
+<p>[[`reg.toJson()` gives you `{'provider': 'fcm' | 'hms' | 'apns', 'token': '...', 'env': 'sandbox' | 'production'}`; `env` is only present on Apple. Send it to your server as it is and pass it unchanged to any <a href="/docs/server/node/">server SDK</a>. See the <a href="/docs/reference/device/">device registration reference</a>.||تعطيك `reg.toJson()` الشكل `{'provider': 'fcm' | 'hms' | 'apns', 'token': '...', 'env': 'sandbox' | 'production'}`، و`env` موجودة على أبل فقط. أرسلها إلى سيرفرك كما هي ومرّرها بدون تعديل لأي <a href="/docs/server/node/">مكتبة سيرفر</a>. راجع <a href="/docs/reference/device/">مرجع تسجيل الجهاز</a>.]]</p>
+
+<h2>[[Permission||الصلاحية]]</h2>
+<p>[[On Android 13 and newer and on Apple platforms the user must allow notifications. `init()` asks by default. To ask at a better moment, for example after explaining why, call `requestPermission()` yourself:||على أندرويد 13 وأحدث وعلى منصات أبل يجب أن يسمح المستخدم بالإشعارات. تطلبها `init()` افتراضيًا. لتطلبها في وقت أنسب، مثلًا بعد شرح السبب، استدعِ `requestPermission()` بنفسك:]]</p>
+<code-block lang="dart">
+final reg = await Wasla.init(requestPermission: false); // token only, no prompt yet
+
+// Later, after your own explanation screen:
+final permission = await Wasla.requestPermission();
+switch (permission) {
+  case WaslaPermission.granted:
+  case WaslaPermission.provisional:
+    break; // notifications will show
+  case WaslaPermission.denied:
+  case WaslaPermission.notDetermined:
+    showSettingsHint();
+}
+</code-block>
+<p>[[`provisional` is iOS quiet delivery. On Android below 13 the result reflects whether notifications are enabled for the app; there is no prompt. A denied permission does not stop the token: the device can still receive silent data messages.||`provisional` هي ميزة التوصيل الهادئ في iOS. على أندرويد أقل من 13 تعكس النتيجة هل الإشعارات مفعّلة للتطبيق، ولا تظهر أي رسالة. رفض الصلاحية لا يمنع التوكن: يظل الجهاز قادرًا على استقبال رسائل البيانات الصامتة.]]</p>
+
+<h2>[[Receive messages and taps||استقبال الرسائل والضغطات]]</h2>
+<p>[[Every event uses the same `WaslaMessage` shape, whatever the provider: `provider`, `id`, `title`, `body` and `data` (a `Map<String, String>` of your custom keys).||كل الأحداث تستخدم نفس شكل `WaslaMessage` أيًا كانت الخدمة: `provider` و`id` و`title` و`body` و`data` (وهي `Map<String, String>` بمفاتيحك المخصصة).]]</p>
+
+<h3>[[Foreground messages||الرسائل والتطبيق مفتوح]]</h3>
+<p>[[`Wasla.onMessage` fires while your app's process is running: visible notifications that arrive while the app is open, and data messages. On iOS, silent pushes that wake the app in the background also arrive here.||يعمل `Wasla.onMessage` أثناء تشغيل عملية التطبيق: الإشعارات المرئية التي تصل والتطبيق مفتوح، ورسائل البيانات. على iOS تصل هنا أيضًا الإشعارات الصامتة التي توقظ التطبيق في الخلفية.]]</p>
+<code-block lang="dart">
+Wasla.onMessage.listen((WaslaMessage msg) {
+  if (msg.data['type'] == 'chat') refreshInbox();
+});
+</code-block>
+
+<h3>[[Taps while the app runs||الضغط والتطبيق يعمل]]</h3>
+<p>[[`Wasla.onOpened` fires when the user taps a notification while the app is running or in the background.||يعمل `Wasla.onOpened` عندما يضغط المستخدم على إشعار والتطبيق يعمل أو في الخلفية.]]</p>
+<code-block lang="dart">
+Wasla.onOpened.listen((msg) {
+  final orderId = msg.data['orderId'];
+  if (orderId != null) navigatorKey.currentState?.pushNamed('/orders/$orderId');
+});
+</code-block>
+
+<h3>[[The tap that launched the app||الضغطة التي فتحت التطبيق]]</h3>
+<p>[[When a tap starts the app from scratch (a cold start), the message is kept for you. `getInitialMessage()` returns it once; later calls return `null`. Call it after your listeners are set up, typically right after your first screen is ready.||عندما تفتح ضغطةٌ التطبيقَ من البداية (cold start)، تُحفظ الرسالة لك. ترجعها `getInitialMessage()` مرة واحدة، والاستدعاءات التالية ترجع `null`. استدعها بعد تجهيز المستمعين، عادةً بعد أن تصبح أول شاشة جاهزة.]]</p>
+<code-block lang="dart">
+final initial = await Wasla.getInitialMessage();
+if (initial != null) openScreen(initial.data);
+</code-block>
+<div class="callout note"><p>[[On Android, a tapped notification reaches the app as intent extras, so tap messages carry only `id` and `data`: `title` and `body` are `null`. Put everything you need to route the user in `data`.||على أندرويد يصل الإشعار المضغوط إلى التطبيق كـ intent extras، لذلك رسائل الضغط تحمل `id` و`data` فقط، و`title` و`body` تكون `null`. ضع كل ما تحتاجه لتوجيه المستخدم داخل `data`.]]</p></div>
+<p>[[Events that arrive before Dart is ready are queued and delivered once your code calls into Wasla. More patterns in <a href="/docs/guides/deep-links/">Deep links and taps</a>.||الأحداث التي تصل قبل أن يصبح Dart جاهزًا تُحفظ في طابور وتُسلَّم بمجرد أن يستدعي كودك Wasla. أمثلة أكثر في <a href="/docs/guides/deep-links/">الروابط العميقة والضغط</a>.]]</p>
+
+<h2>[[Token refresh||تحديث التوكن]]</h2>
+<p>[[Providers rotate tokens from time to time. `onTokenRefresh` gives you the new registration; save it the same way, replacing the old token for this device.||تغيّر الخدمات التوكنات من وقت لآخر. يعطيك `onTokenRefresh` التسجيل الجديد، فاحفظه بنفس الطريقة مكان التوكن القديم لهذا الجهاز.]]</p>
+<code-block lang="dart">
+Wasla.onTokenRefresh.listen((reg) => myApi.saveDevice(reg.toJson()));
+</code-block>
+<p>[[Calling `init()` on every app start is also safe and keeps your server in sync. See <a href="/docs/guides/cleaning-tokens/">Cleaning dead tokens</a>.||استدعاء `init()` عند كل تشغيل للتطبيق آمن أيضًا ويُبقي سيرفرك محدّثًا. راجع <a href="/docs/guides/cleaning-tokens/">تنظيف التوكنات الميتة</a>.]]</p>
+
+<h2>[[Delete the token on sign-out||حذف التوكن عند تسجيل الخروج]]</h2>
+<code-block lang="dart">
+Future<void> signOut() async {
+  await myApi.removeDevice();   // forget it on your server first
+  await Wasla.deleteToken();    // then stop this device receiving pushes
+}
+</code-block>
+<p>[[On Android this deletes the FCM or Huawei token; the next `init()` gets a new one. On iOS and macOS it unregisters from remote notifications.||على أندرويد يحذف هذا توكن FCM أو هواوي، و`init()` التالية تحصل على توكن جديد. وعلى iOS وmacOS يلغي التسجيل في الإشعارات البعيدة.]]</p>
+
+<h2>[[API summary||ملخص الواجهة]]</h2>
+<div class="tablewrap"><table>
+  <thead><tr><th>[[Member||العضو]]</th><th>[[What it does||الوظيفة]]</th></tr></thead>
+  <tbody>
+    <tr><td>`Future<WaslaRegistration?> Wasla.init({bool requestPermission = true, bool showInForeground = true})`</td><td>[[Picks the provider, optionally asks permission, returns the registration or `null`.||تختار الخدمة، وتطلب الصلاحية اختياريًا، وترجع التسجيل أو `null`.]]</td></tr>
+    <tr><td>`Future<WaslaProvider> Wasla.detectProvider()`</td><td>[[Which provider this device would use, without registering: `fcm`, `hms`, `apns` or `none`.||الخدمة التي سيستخدمها الجهاز بدون تسجيل: `fcm` أو `hms` أو `apns` أو `none`.]]</td></tr>
+    <tr><td>`Future<WaslaPermission> Wasla.requestPermission()`</td><td>[[Asks for permission: `granted`, `denied`, `notDetermined` or `provisional`.||تطلب الصلاحية: `granted` أو `denied` أو `notDetermined` أو `provisional`.]]</td></tr>
+    <tr><td>`Future<WaslaMessage?> Wasla.getInitialMessage()`</td><td>[[The tap that launched the app, once.||الضغطة التي فتحت التطبيق، مرة واحدة.]]</td></tr>
+    <tr><td>`Future<void> Wasla.deleteToken()`</td><td>[[Unregisters this device.||تلغي تسجيل الجهاز.]]</td></tr>
+    <tr><td>`Stream<WaslaRegistration> Wasla.onTokenRefresh`</td><td>[[New token issued.||صدر توكن جديد.]]</td></tr>
+    <tr><td>`Stream<WaslaMessage> Wasla.onMessage`</td><td>[[Message while the app runs.||رسالة والتطبيق يعمل.]]</td></tr>
+    <tr><td>`Stream<WaslaMessage> Wasla.onOpened`</td><td>[[User tapped a notification.||المستخدم ضغط على إشعار.]]</td></tr>
+    <tr><td>`WaslaRegistration { provider, token, env }` · `toJson()`</td><td>[[`env` is `String?`, Apple only.||`env` من نوع `String?` وعلى أبل فقط.]]</td></tr>
+    <tr><td>`WaslaMessage { provider, id, title, body, data }`</td><td>[[`data` is `Map<String, String>`.||`data` من نوع `Map<String, String>`.]]</td></tr>
+  </tbody>
+</table></div>
+
+<h2>[[What to expect||ماذا تتوقع]]</h2>
+<ul>
+  <li>[[<b>Visible notifications are reliable</b> on every platform, even when the app is closed.||<b>الإشعارات المرئية موثوقة</b> على كل المنصات حتى لو كان التطبيق مغلقًا.]]</li>
+  <li>[[<b>Data-only (silent) messages are best effort.</b> iOS throttles them and drops them after the user force-quits the app; Huawei does not wake a killed app for them. See <a href="/docs/guides/silent-and-data/">Silent and data messages</a>.||<b>رسائل البيانات فقط (الصامتة) غير مضمونة.</b> يحدّ iOS منها ويتجاهلها بعد أن يغلق المستخدم التطبيق إجباريًا، وهواوي لا توقظ تطبيقًا مغلقًا من أجلها. راجع <a href="/docs/guides/silent-and-data/">الرسائل الصامتة ورسائل البيانات</a>.]]</li>
+  <li>[[`onMessage` fires while your app's process is running. A Dart handler for messages that arrive while the app is killed is planned for a later version.||يعمل `onMessage` أثناء تشغيل عملية التطبيق. معالج Dart للرسائل التي تصل والتطبيق مغلق تمامًا مخطط له في إصدار لاحق.]]</li>
+</ul>
+
+<h2>[[Troubleshooting||حل المشكلات]]</h2>
+<h3>[[`init()` returns null on Android||`init()` ترجع null على أندرويد]]</h3>
+<p>[[No provider was usable. Check that `google-services.json` is in `android/app/` and the Google services plugin is applied. On a Huawei device without Google services, check that `com.huawei.hms:push` is in your dependencies and HMS Core is installed. `Wasla.detectProvider()` tells you what the device sees.||لم تتوفر أي خدمة. تأكد أن `google-services.json` موجود في `android/app/` وأن إضافة Google services مطبّقة. وعلى جهاز هواوي بدون خدمات جوجل، تأكد أن `com.huawei.hms:push` ضمن الاعتماديات وأن HMS Core مثبت. تخبرك `Wasla.detectProvider()` بما يراه الجهاز.]]</p>
+<h3>[["Huawei app id missing"||رسالة "Huawei app id missing"]]</h3>
+<p>[[Add the `com.huawei.hms.client.appid` meta-data with `appid=YOUR_APP_ID`, or apply the agconnect plugin with `agconnect-services.json`.||أضف الـ meta-data باسم `com.huawei.hms.client.appid` بقيمة `appid=YOUR_APP_ID`، أو طبّق إضافة agconnect مع `agconnect-services.json`.]]</p>
+<h3>[["Huawei Push Kit did not return a token in 20s"||رسالة "Huawei Push Kit did not return a token in 20s"]]</h3>
+<p>[[Usually the SHA-256 fingerprint of the signing key you are running is not registered in AppGallery Connect, or Push Kit is not enabled for the project. Debug and release keys have different fingerprints: add both.||السبب غالبًا أن بصمة SHA-256 لمفتاح التوقيع الذي تشغّل به غير مسجلة في AppGallery Connect، أو أن Push Kit غير مفعّل في المشروع. مفتاح debug ومفتاح release لهما بصمتان مختلفتان، فأضف الاثنتين.]]</p>
+<h3>`apns-timeout`</h3>
+<p>[["APNs did not return a token in 30s." The Push Notifications capability is missing, the provisioning profile does not include push, or the device has no network. On macOS without a team and the capability, registration fails with an error about the missing push entitlement.||الرسالة "APNs did not return a token in 30s." تعني أن إمكانية Push Notifications غير مضافة، أو أن ملف الـ provisioning لا يتضمن الإشعارات، أو أن الجهاز بلا إنترنت. وعلى macOS بدون فريق وبدون الإمكانية يفشل التسجيل بخطأ يذكر غياب صلاحية الإشعارات (entitlement).]]</p>
+<h3>`apns-register-failed`</h3>
+<p>[[APNs refused the registration; the message carries Apple's reason. Check signing, the bundle id and the capability.||رفضت APNs التسجيل، والرسالة تحمل سبب أبل. راجع التوقيع والـ bundle id والإمكانية.]]</p>
+<h3>[[The server gets `BadDeviceToken` for iOS||السيرفر يتلقى `BadDeviceToken` لأجهزة iOS]]</h3>
+<p>[[A sandbox token was sent to the production APNs host, or the reverse. Store `env` from the registration and pass it to the server with the token. See <a href="/docs/setup/apple/">Apple setup</a> and <a href="/docs/reference/results/">Send results and errors</a>.||تم إرسال توكن sandbox إلى خادم APNs الخاص بـ production أو العكس. خزّن قيمة `env` من التسجيل ومرّرها للسيرفر مع التوكن. راجع <a href="/docs/setup/apple/">إعداد أبل</a> و<a href="/docs/reference/results/">نتائج الإرسال والأخطاء</a>.]]</p>
+<h3>[[Taps are not reported on iOS||الضغطات لا تصل على iOS]]</h3>
+<p>[[Another plugin probably replaced Wasla as the `UNUserNotificationCenter` delegate. Only one delegate receives taps.||غالبًا استبدلت إضافة أخرى Wasla كـ delegate لـ `UNUserNotificationCenter`. delegate واحد فقط يستقبل الضغطات.]]</p>

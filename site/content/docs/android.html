@@ -1,0 +1,184 @@
+<p class="lead">[[Wasla for native Android gives Kotlin and Java apps one API for push: Firebase Cloud Messaging on devices with Google Play services, Huawei Push Kit on Huawei and Honor devices without them. One APK or AAB works on Google Play and AppGallery.||Wasla لأندرويد Native تعطي تطبيقات Kotlin وJava واجهة واحدة للإشعارات: Firebase Cloud Messaging على الأجهزة التي عليها خدمات Google Play، وHuawei Push Kit على أجهزة هواوي وهونر بدونها. ملف APK أو AAB واحد يعمل على Google Play وAppGallery.]]</p>
+
+<div class="callout note"><p>[[Building with Flutter? Use the <a href="/docs/flutter/">Flutter plugin</a> instead: it wraps the same Android code. Minimum Android version: `minSdk 24`.||تبني بـ Flutter؟ استخدم <a href="/docs/flutter/">إضافة Flutter</a> بدلًا من ذلك، فهي تغلّف نفس كود أندرويد. أقل إصدار أندرويد: `minSdk 24`.]]</p></div>
+
+<h2>[[Install||التثبيت]]</h2>
+<p>[[Wasla is published on JitPack. Add the repositories, then the library. The Huawei line is optional: without it the library ships no Huawei code and uses FCM only.||Wasla منشورة على JitPack. أضف المستودعات ثم المكتبة. سطر هواوي اختياري: بدونه لا تضيف المكتبة أي كود من هواوي وتستخدم FCM فقط.]]</p>
+<install>implementation("com.github.TodiDigitalServices:wasla:v0.1.1")</install>
+<code-tabs>
+<code-tab label="settings.gradle.kts" lang="kotlin">
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+        maven { url = uri("https://jitpack.io") }
+        maven { url = uri("https://developer.huawei.com/repo/") } // only if you enable Huawei
+    }
+}
+</code-tab>
+<code-tab label="app/build.gradle.kts" lang="kotlin">
+dependencies {
+    implementation("com.github.TodiDigitalServices:wasla:v0.1.1")
+    implementation("com.huawei.hms:push:6.13.0.302") // optional: enables Huawei Push Kit
+}
+</code-tab>
+</code-tabs>
+<p>[[The library brings `firebase-messaging` and declares in its own manifest the `POST_NOTIFICATIONS` permission and two services, `WaslaFcmService` and `WaslaHmsService`. The Huawei service is only active when your app adds `com.huawei.hms:push`.||تجلب المكتبة `firebase-messaging` وتعلن في الـ manifest الخاص بها صلاحية `POST_NOTIFICATIONS` وخدمتين هما `WaslaFcmService` و`WaslaHmsService`. خدمة هواوي لا تعمل إلا إذا أضاف تطبيقك `com.huawei.hms:push`.]]</p>
+
+<h2>[[Platform setup||إعداد المنصات]]</h2>
+<h3>[[Google devices (FCM)||أجهزة جوجل (FCM)]]</h3>
+<p>[[Add `google-services.json` to `app/` and apply the Google services Gradle plugin as usual. Details in <a href="/docs/setup/firebase/">Firebase setup</a>.||أضف `google-services.json` إلى `app/` وطبّق إضافة Google services في Gradle كالمعتاد. التفاصيل في <a href="/docs/setup/firebase/">إعداد Firebase</a>.]]</p>
+<code-tabs>
+<code-tab label="settings.gradle.kts" lang="kotlin">
+pluginManagement {
+    plugins {
+        id("com.google.gms.google-services") version "4.6.0"
+    }
+}
+</code-tab>
+<code-tab label="app/build.gradle.kts" lang="kotlin">
+plugins {
+    id("com.android.application")
+    id("com.google.gms.google-services")
+}
+</code-tab>
+</code-tabs>
+
+<h3>[[Huawei devices (optional)||أجهزة هواوي (اختياري)]]</h3>
+<ol class="steps">
+  <li>[[Create the app in AppGallery Connect and enable Push Kit (<a href="/docs/setup/huawei/">Huawei setup</a>).||أنشئ التطبيق في AppGallery Connect وفعّل Push Kit (<a href="/docs/setup/huawei/">إعداد هواوي</a>).]]</li>
+  <li>[[Add `com.huawei.hms:push` as shown above.||أضف `com.huawei.hms:push` كما في الأعلى.]]</li>
+  <li>[[Give Wasla your app id: apply the AppGallery Connect plugin with `agconnect-services.json`, or add the meta-data below.||أعطِ Wasla معرّف التطبيق: طبّق إضافة AppGallery Connect مع `agconnect-services.json`، أو أضف الـ meta-data التالية.]]</li>
+  <li>[[Register the SHA-256 fingerprint of every signing key you use (debug, release, Play App Signing) in AppGallery Connect.||سجّل بصمة SHA-256 لكل مفتاح توقيع تستخدمه (debug وrelease وPlay App Signing) في AppGallery Connect.]]</li>
+</ol>
+<code-block lang="xml" title="app/src/main/AndroidManifest.xml">
+<application>
+    <meta-data
+        android:name="com.huawei.hms.client.appid"
+        android:value="appid=YOUR_APP_ID" />
+</application>
+</code-block>
+
+<h3>[[How the provider is chosen||كيف يتم اختيار الخدمة]]</h3>
+<ol>
+  <li>[[Google Play services usable and Firebase configured: <b>FCM</b>.||خدمات Google Play متاحة وFirebase مُعدّ: <b>FCM</b>.]]</li>
+  <li>[[Otherwise, a Huawei or Honor device with HMS Core, and `com.huawei.hms:push` in the app: <b>HMS</b>.||وإلا، جهاز هواوي أو هونر عليه HMS Core، ومكتبة `com.huawei.hms:push` موجودة في التطبيق: <b>HMS</b>.]]</li>
+  <li>[[Otherwise: none, and `init` returns `null`.||وإلا: لا شيء، وترجع `init` القيمة `null`.]]</li>
+</ol>
+<p>[[The manufacturer check stops non-Huawei phones with a sideloaded HMS Core from being treated as Huawei. The library never asks the user to install HMS Core. See <a href="/docs/guides/one-build-two-stores/">One build, two stores</a>.||فحص الشركة المصنعة يمنع معاملة هواتف غير هواوي عليها HMS Core مثبت يدويًا كأنها هواوي. ولا تطلب المكتبة أبدًا من المستخدم تثبيت HMS Core. راجع <a href="/docs/guides/one-build-two-stores/">نسخة واحدة لمتجرين</a>.]]</p>
+
+<h2>[[Set up in your activity||الإعداد داخل الـ Activity]]</h2>
+<p>[[Set the listener early, pick up the tap that launched the app, ask for permission and register. `init` is a suspend function.||اضبط المستمع مبكرًا، والتقط الضغطة التي فتحت التطبيق، واطلب الصلاحية، ثم سجّل الجهاز. الدالة `init` من نوع suspend.]]</p>
+<code-block lang="kotlin" title="MainActivity.kt" hl="14-17">
+import com.todi.wasla.core.*
+
+class MainActivity : AppCompatActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        Wasla.setListener(object : WaslaListener {
+            override fun onToken(registration: WaslaRegistration) { api.saveDevice(registration.toJson()) }
+            override fun onMessage(message: WaslaMessage) { /* app in foreground */ }
+            override fun onOpened(message: WaslaMessage) { openScreen(message.data) }
+        })
+        Wasla.initialMessage(this)?.let { openScreen(it.data) }   // launched by a tap
+        Wasla.requestPermission(this)                              // Android 13+
+
+        lifecycleScope.launch {
+            val registration = Wasla.init(this@MainActivity)       // null: no push channel on this device
+            registration?.let { api.saveDevice(it.toJson()) }     // {"provider":"fcm"|"hms","token":"..."}
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        Wasla.handleNewIntent(intent)
+    }
+}
+</code-block>
+<p>[[`registration.toJson()` returns a JSON `String`: `{"provider":"fcm","token":"..."}` or `{"provider":"hms","token":"..."}`. Android registrations have no `env`. Send the string to your server and pass the parsed object to any <a href="/docs/server/node/">server SDK</a>.||تُرجع `registration.toJson()` نصًا (`String`) بصيغة JSON: `{"provider":"fcm","token":"..."}` أو `{"provider":"hms","token":"..."}`. تسجيلات أندرويد لا تحتوي `env`. أرسل النص إلى سيرفرك ومرّر الكائن بعد تحويله لأي <a href="/docs/server/node/">مكتبة سيرفر</a>.]]</p>
+
+<h3>[[From Java||من Java]]</h3>
+<p>[[Java and callback-style code use the callback form of `init`. The callback runs on the main thread.||كود Java أو الكود المعتمد على callbacks يستخدم صيغة الـ callback من `init`، ويعمل الـ callback على الـ main thread.]]</p>
+<code-block lang="java" title="MainActivity.java">
+Wasla.init(this, (registration, error) -> {
+    if (error != null) { Log.w("push", "registration failed", error); return; }
+    if (registration != null) api.saveDevice(registration.toJson());
+});
+</code-block>
+
+<h2>[[Permission||الصلاحية]]</h2>
+<p>[[On Android 13 (API 33) and newer, notifications need the user's permission. `Wasla.init` does not ask; call `Wasla.requestPermission(activity)`. It shows the system prompt only when needed and returns immediately. The answer arrives in your activity's `onRequestPermissionsResult`; check it with `Wasla.hasPermission(context)`.||على أندرويد 13 (API 33) وأحدث تحتاج الإشعارات إذن المستخدم. لا تطلب `Wasla.init` الإذن، بل استدعِ `Wasla.requestPermission(activity)`. تعرض رسالة النظام عند الحاجة فقط وتعود فورًا. تصل الإجابة إلى `onRequestPermissionsResult` في الـ activity، وتتحقق منها بـ `Wasla.hasPermission(context)`.]]</p>
+<code-block lang="kotlin">
+if (!Wasla.hasPermission(this)) {
+    showWhyWeNotify { Wasla.requestPermission(this) }
+}
+</code-block>
+<p>[[Without permission the token still works for data messages, but visible notifications are not shown.||بدون الإذن يظل التوكن صالحًا لرسائل البيانات، لكن الإشعارات المرئية لا تظهر.]]</p>
+
+<h2>[[Receive messages and taps||استقبال الرسائل والضغطات]]</h2>
+<p>[[`WaslaListener` has three callbacks, all with default empty bodies and all called on the main thread. Events that arrive before you call `setListener` are kept (up to 50) and replayed.||لدى `WaslaListener` ثلاثة callbacks، كلها لها تنفيذ فارغ افتراضيًا وكلها تُستدعى على الـ main thread. الأحداث التي تصل قبل استدعاء `setListener` تُحفظ (حتى 50 حدثًا) ثم تُعاد.]]</p>
+<div class="tablewrap"><table>
+  <thead><tr><th>Callback</th><th>[[When||متى]]</th></tr></thead>
+  <tbody>
+    <tr><td>`onToken(registration: WaslaRegistration)`</td><td>[[The provider issued a new token. Save it.||أصدرت الخدمة توكن جديد. احفظه.]]</td></tr>
+    <tr><td>`onMessage(message: WaslaMessage)`</td><td>[[A message arrived while the app is running: data messages, and visible ones received in the foreground.||وصلت رسالة والتطبيق يعمل: رسائل البيانات، والرسائل المرئية التي تصل والتطبيق في الواجهة.]]</td></tr>
+    <tr><td>`onOpened(message: WaslaMessage)`</td><td>[[The user tapped a notification while the app was already running (delivered through `handleNewIntent`).||ضغط المستخدم على إشعار والتطبيق يعمل بالفعل (يُسلَّم عبر `handleNewIntent`).]]</td></tr>
+  </tbody>
+</table></div>
+
+<h3>[[Taps: cold start and running app||الضغط: من البداية والتطبيق يعمل]]</h3>
+<ul>
+  <li>[[<b>Cold start:</b> call `Wasla.initialMessage(activity)` in the launcher activity's `onCreate`. It reads the launch intent and returns the tapped message, or `null` for ordinary launches.||<b>من البداية:</b> استدعِ `Wasla.initialMessage(activity)` داخل `onCreate` في الـ launcher activity. تقرأ الـ intent وترجع الرسالة المضغوطة أو `null` في التشغيل العادي.]]</li>
+  <li>[[<b>App already running:</b> call `Wasla.handleNewIntent(intent)` from `onNewIntent`. It sends the tap to `onOpened` and also returns it.||<b>التطبيق يعمل بالفعل:</b> استدعِ `Wasla.handleNewIntent(intent)` من `onNewIntent`. ترسل الضغطة إلى `onOpened` وترجعها أيضًا.]]</li>
+</ul>
+<p>[[Each intent is handled once: Wasla marks it, so a configuration change does not report the same tap twice.||كل intent يُعالَج مرة واحدة: تضع Wasla علامة عليه، فتغيير الإعدادات (مثل تدوير الشاشة) لا يبلّغ عن نفس الضغطة مرتين.]]</p>
+<div class="callout warn"><p>[[A tapped notification reaches the app as intent extras, so tap messages carry only `id` and `data`: `title` and `body` are `null`. Put the screen and ids you need in the message `data`. See <a href="/docs/guides/deep-links/">Deep links and taps</a>.||يصل الإشعار المضغوط إلى التطبيق كـ intent extras، لذلك رسائل الضغط تحمل `id` و`data` فقط، و`title` و`body` تكون `null`. ضع الشاشة والمعرّفات التي تحتاجها داخل `data` في الرسالة. راجع <a href="/docs/guides/deep-links/">الروابط العميقة والضغط</a>.]]</p></div>
+
+<h2>[[Token refresh||تحديث التوكن]]</h2>
+<p>[[FCM and Huawei rotate tokens. `onToken` receives the new registration; replace the old one on your server. Calling `init` at every start is also safe. See <a href="/docs/guides/cleaning-tokens/">Cleaning dead tokens</a>.||تغيّر FCM وهواوي التوكنات أحيانًا. يستقبل `onToken` التسجيل الجديد، فاستبدل القديم على سيرفرك. استدعاء `init` عند كل تشغيل آمن أيضًا. راجع <a href="/docs/guides/cleaning-tokens/">تنظيف التوكنات الميتة</a>.]]</p>
+
+<h2>[[Delete the token on sign-out||حذف التوكن عند تسجيل الخروج]]</h2>
+<code-block lang="kotlin">
+lifecycleScope.launch {
+    api.removeDevice()
+    Wasla.deleteToken(this@MainActivity)   // FCM or Huawei, whichever this device uses
+}
+</code-block>
+
+<h2>[[API summary||ملخص الواجهة]]</h2>
+<p>[[Package `com.todi.wasla.core`. `Wasla` is a Kotlin `object`; members marked `@JvmStatic` are static from Java.||الحزمة `com.todi.wasla.core`. و`Wasla` هي `object` في Kotlin، والأعضاء المعلَّمة بـ `@JvmStatic` تكون static من Java.]]</p>
+<div class="tablewrap"><table>
+  <thead><tr><th>[[Member||العضو]]</th><th>[[What it does||الوظيفة]]</th></tr></thead>
+  <tbody>
+    <tr><td>`suspend fun init(context: Context): WaslaRegistration?`</td><td>[[Token from the right provider, or `null`. Does not ask permission.||توكن من الخدمة الصحيحة أو `null`. لا تطلب الإذن.]]</td></tr>
+    <tr><td>`fun init(context: Context, callback: WaslaCallback<WaslaRegistration?>)`</td><td>[[Callback form for Java; `callback.onResult(value, error)` on the main thread.||صيغة callback لـ Java، و`callback.onResult(value, error)` على الـ main thread.]]</td></tr>
+    <tr><td>`fun detectProvider(context: Context): WaslaProvider`</td><td>[[`FCM`, `HMS` or `NONE` right now.||`FCM` أو `HMS` أو `NONE` حاليًا.]]</td></tr>
+    <tr><td>`fun setListener(listener: WaslaListener?)`</td><td>[[Receives token, message and tap events. Earlier events are replayed.||يستقبل أحداث التوكن والرسائل والضغط. الأحداث السابقة تُعاد.]]</td></tr>
+    <tr><td>`fun hasPermission(context: Context): Boolean`</td><td>[[True when the app may show notifications.||`true` إذا كان مسموحًا للتطبيق عرض الإشعارات.]]</td></tr>
+    <tr><td>`fun requestPermission(activity: Activity)`</td><td>[[Shows the Android 13+ prompt when needed.||تعرض رسالة الإذن على أندرويد 13+ عند الحاجة.]]</td></tr>
+    <tr><td>`fun initialMessage(activity: Activity): WaslaMessage?`</td><td>[[The tap that launched the app.||الضغطة التي فتحت التطبيق.]]</td></tr>
+    <tr><td>`fun handleNewIntent(intent: Intent?): WaslaMessage?`</td><td>[[Call from `onNewIntent`; forwards taps to `onOpened`.||تُستدعى من `onNewIntent` وتمرر الضغطات إلى `onOpened`.]]</td></tr>
+    <tr><td>`suspend fun deleteToken(context: Context)`</td><td>[[Removes this device's token.||تحذف توكن هذا الجهاز.]]</td></tr>
+    <tr><td>`data class WaslaRegistration(provider, token)` · `toJson(): String`</td><td>[[What to store on your server.||ما تخزّنه على سيرفرك.]]</td></tr>
+    <tr><td>`data class WaslaMessage(provider, id, title, body, data: Map<String, String>)`</td><td>[[A received or tapped message.||رسالة مستلمة أو مضغوطة.]]</td></tr>
+    <tr><td>`enum class WaslaProvider(val wire: String) { FCM, HMS, NONE }`</td><td>[[`wire` is `"fcm"`, `"hms"` or `"none"`.||قيمة `wire` هي `"fcm"` أو `"hms"` أو `"none"`.]]</td></tr>
+  </tbody>
+</table></div>
+
+<h2>[[What to expect||ماذا تتوقع]]</h2>
+<ul>
+  <li>[[Visible notifications are shown by the system even when the app is closed.||الإشعارات المرئية يعرضها النظام حتى لو كان التطبيق مغلقًا.]]</li>
+  <li>[[Data-only messages are best effort. Huawei does not wake a killed app for them, and some manufacturers' battery savers delay them. Use a visible notification for anything the user must see. See <a href="/docs/guides/silent-and-data/">Silent and data messages</a>.||رسائل البيانات فقط غير مضمونة. هواوي لا توقظ تطبيقًا مغلقًا من أجلها، وموفرات البطارية عند بعض الشركات تؤخرها. استخدم إشعارًا مرئيًا لكل ما يجب أن يراه المستخدم. راجع <a href="/docs/guides/silent-and-data/">الرسائل الصامتة ورسائل البيانات</a>.]]</li>
+</ul>
+
+<h2>[[Troubleshooting||حل المشكلات]]</h2>
+<h3>[[`init` returns null||`init` ترجع null]]</h3>
+<p>[[Neither channel is usable. On Google devices, check `google-services.json` and the Google services plugin. On Huawei devices, check that `com.huawei.hms:push` is a dependency, HMS Core is installed, and the device really is a Huawei or Honor. Log `Wasla.detectProvider(context)` to see the decision.||لا توجد قناة متاحة. على أجهزة جوجل راجع `google-services.json` وإضافة Google services. وعلى أجهزة هواوي تأكد أن `com.huawei.hms:push` ضمن الاعتماديات، وأن HMS Core مثبت، وأن الجهاز فعلًا هواوي أو هونر. سجّل نتيجة `Wasla.detectProvider(context)` لترى القرار.]]</p>
+<h3>[["Huawei app id missing"||رسالة "Huawei app id missing"]]</h3>
+<p>[[`init` throws `IllegalStateException` with this message when neither the meta-data nor the agconnect plugin provides `com.huawei.hms.client.appid`.||ترمي `init` استثناء `IllegalStateException` بهذه الرسالة إذا لم توفر الـ meta-data أو إضافة agconnect القيمة `com.huawei.hms.client.appid`.]]</p>
+<h3>[["Huawei Push Kit did not return a token in 20s"||رسالة "Huawei Push Kit did not return a token in 20s"]]</h3>
+<p>[[Older EMUI versions deliver the token later through `onNewToken`; Wasla waits 20 seconds for it. A timeout usually means the SHA-256 fingerprint is not registered, Push Kit is not enabled, or the app id is wrong.||إصدارات EMUI القديمة تسلّم التوكن لاحقًا عبر `onNewToken`، وتنتظره Wasla 20 ثانية. انتهاء المهلة يعني غالبًا أن بصمة SHA-256 غير مسجلة، أو Push Kit غير مفعّل، أو معرّف التطبيق خاطئ.]]</p>
+<h3>[[Taps are reported twice or not at all||الضغطات تُبلَّغ مرتين أو لا تُبلَّغ]]</h3>
+<p>[[Call `initialMessage` only in `onCreate` of the activity that the notification opens, and `handleNewIntent` only in `onNewIntent`. If your notification opens a different activity, call them there.||استدعِ `initialMessage` في `onCreate` فقط داخل الـ activity التي يفتحها الإشعار، و`handleNewIntent` في `onNewIntent` فقط. إذا كان الإشعار يفتح activity مختلفة فاستدعهما هناك.]]</p>
+<h3>[[Server errors||أخطاء السيرفر]]</h3>
+<p>[[If the server gets `UNREGISTERED` (FCM) or `80300007` (Huawei), the token is dead: delete it. See <a href="/docs/reference/results/">Send results and errors</a>.||إذا تلقى السيرفر `UNREGISTERED` (FCM) أو `80300007` (هواوي) فالتوكن ميت، احذفه. راجع <a href="/docs/reference/results/">نتائج الإرسال والأخطاء</a>.]]</p>

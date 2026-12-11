@@ -1,0 +1,45 @@
+<div class="page-hero">
+  <div class="wrap">
+    <span class="pill">[[About||عن المشروع]]</span>
+    <h1>[[Push notifications that <span class="hl">arrive</span>||إشعارات <span class="hl">تصل</span>]]</h1>
+    <p class="lead">[[Wasla is Arabic for "it arrived." It is an open-source project by Todi Digital Services that gets your notification to the user, whatever the device.||Wasla كلمة عربية تعني «وصلت». هي مشروع مفتوح المصدر من Todi Digital Services يوصل إشعارك إلى المستخدم، أيًا كان جهازه.]]</p>
+  </div>
+</div>
+
+<section>
+  <div class="wrap prose">
+    <h2>[[Why we built it||لماذا بنيناها]]</h2>
+    <p>[[Apps in our region ship to three stores at once: Google Play, Huawei AppGallery and the App Store. Each has its own push service, its own SDK and its own server API. Huawei and Honor phones without Google services cannot receive Firebase messages at all, so teams end up with two Android builds and three server integrations.||التطبيقات في منطقتنا تُنشر غالبًا على ثلاثة متاجر في وقت واحد: Google Play وHuawei AppGallery وApp Store. لكل منها خدمة إشعارات ومكتبة وواجهة سيرفر مختلفة. وهواتف هواوي وهونر التي لا تحتوي على خدمات جوجل لا تستقبل رسائل Firebase أصلًا، فينتهي الأمر بفرق العمل إلى نسختين من تطبيق أندرويد وثلاث طرق ربط على السيرفر.]]</p>
+    <p>[[Wasla puts all of that behind one API. The app asks Wasla for a registration and gets the same `{provider, token, env}` on every device. The server passes that registration to one `send` call, and Wasla talks to FCM, Huawei Push Kit or APNs directly.||تجمع Wasla كل ذلك خلف واجهة واحدة. يطلب التطبيق تسجيلًا من Wasla فيحصل على نفس الشكل `{provider, token, env}` على كل الأجهزة. ثم يمرر السيرفر هذا التسجيل إلى استدعاء `send` واحد، وتتصل Wasla مباشرة بـ FCM أو Huawei Push Kit أو APNs.]]</p>
+
+    <h2>[[What we care about||ما يهمنا]]</h2>
+    <div class="grid two">
+      <div class="card"><span class="ico">⌂</span><h3>[[No middleman||بدون وسيط]]</h3><p>[[Wasla is a library, not a hosted service. Your credentials and your users' tokens never leave your servers.||Wasla مكتبة وليست خدمة مستضافة. مفاتيحك وتوكنات مستخدميك لا تغادر سيرفراتك.]]</p></div>
+      <div class="card"><span class="ico">◎</span><h3>[[Small and honest||صغيرة وواضحة]]</h3><p>[[Few dependencies, plain results, and clear notes on what each platform does and does not guarantee.||اعتماديات قليلة، ونتائج واضحة، وملاحظات صريحة عما تضمنه كل منصة وما لا تضمنه.]]</p></div>
+      <div class="card"><span class="ico">ع</span><h3>[[Arabic first-class||العربية أولًا]]</h3><p>[[Arabic text and emoji go through every provider untouched, and these docs are in Arabic and English.||النصوص العربية والإيموجي تمر عبر كل الخدمات كما هي، وهذا التوثيق متاح بالعربية والإنجليزية.]]</p></div>
+      <div class="card"><span class="ico">⇄</span><h3>[[Same shape everywhere||نفس الشكل في كل مكان]]</h3><p>[[Seven packages, one registration format and one message format across Flutter, Android, Swift, Node.js, PHP, Python and Go.||سبع مكتبات بصيغة تسجيل واحدة وصيغة رسالة واحدة عبر Flutter وأندرويد وSwift وNode.js وPHP وPython وGo.]]</p></div>
+    </div>
+
+    <h2>[[Todi Digital Services||Todi Digital Services]]</h2>
+    <p>[[Wasla is built and maintained by <a href="https://todiai.com">Todi Digital Services</a>. The source code, issues and releases live on <a href="https://github.com/TodiDigitalServices/wasla">GitHub</a>.||تطوّر <a href="https://todiai.com">Todi Digital Services</a> مكتبة Wasla وتحافظ عليها. الكود المصدري والمشكلات والإصدارات متاحة على <a href="https://github.com/TodiDigitalServices/wasla">GitHub</a>.]]</p>
+
+    <h2>[[License and attribution||الرخصة والإشارة إلى المصدر]]</h2>
+    <p>[[Wasla is licensed under the <a href="https://github.com/TodiDigitalServices/wasla/blob/main/LICENSE">Apache License 2.0</a>. You can use it for free in personal and commercial apps, change it and redistribute it.||رخصة Wasla هي <a href="https://github.com/TodiDigitalServices/wasla/blob/main/LICENSE">Apache License 2.0</a>. يمكنك استخدامها مجانًا في التطبيقات الشخصية والتجارية، وتعديلها وإعادة توزيعها.]]</p>
+    <p>[[Section 4(d) of the license asks you to keep the attribution in the <a href="https://github.com/TodiDigitalServices/wasla/blob/main/NOTICE">NOTICE</a> file when you ship Wasla or a work based on it: in a NOTICE file shipped with your work, in its documentation, or in the open-source licenses screen of your app.||يطلب البند 4(d) من الرخصة أن تحتفظ بالإشارة الموجودة في ملف <a href="https://github.com/TodiDigitalServices/wasla/blob/main/NOTICE">NOTICE</a> عندما تنشر Wasla أو عملًا مبنيًا عليها: في ملف NOTICE مرفق بعملك، أو في توثيقه، أو في شاشة تراخيص المصادر المفتوحة داخل تطبيقك.]]</p>
+    <code-block lang="text" title="NOTICE">
+Wasla
+Copyright 2026 Todi Digital Services
+https://github.com/TodiDigitalServices/wasla
+
+This product includes software developed by Todi Digital Services.
+    </code-block>
+    <p>[[Suggested credit line for your licenses screen: <b>"Push notifications by Wasla (Todi)"</b>.||سطر الإشارة المقترح لشاشة التراخيص: <b>"Push notifications by Wasla (Todi)"</b>.]]</p>
+
+    <h2>[[Contribute||ساهم معنا]]</h2>
+    <p>[[Bug reports, fixes and new platforms are welcome. Read the <a href="https://github.com/TodiDigitalServices/wasla/blob/main/CONTRIBUTING.md">contribution guide</a>, then open an issue or a pull request. For security problems, see the <a href="/contact/">contact page</a>.||نرحب ببلاغات الأخطاء والإصلاحات ودعم المنصات الجديدة. اقرأ <a href="https://github.com/TodiDigitalServices/wasla/blob/main/CONTRIBUTING.md">دليل المساهمة</a>، ثم افتح issue أو pull request. وللمشكلات الأمنية راجع <a href="/contact/">صفحة التواصل</a>.]]</p>
+    <div class="cta" style="justify-content:flex-start;margin-top:24px">
+      <a class="btn primary" href="/docs/">[[Read the docs||اقرأ التوثيق]]</a>
+      <a class="btn" href="https://github.com/TodiDigitalServices/wasla">GitHub ↗</a>
+    </div>
+  </div>
+</section>

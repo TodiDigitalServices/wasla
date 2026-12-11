@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-i18n data-title-en="Changelog · Wasla docs" data-title-ar="سجل التغييرات · توثيق Wasla">
+<head>
+<meta charset="utf-8">
+<script>(function(){var d=document.documentElement;d.classList.add("js");try{var t=localStorage.getItem("wasla-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");d.dataset.theme=t;if(d.hasAttribute("data-i18n")){var l=localStorage.getItem("wasla-lang")||((navigator.language||"").indexOf("ar")===0?"ar":"en");d.lang=l;d.dir=l==="ar"?"rtl":"ltr"}}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Changelog · Wasla docs</title>
+<meta name="description" content="What changed in each release of every Wasla package.">
+<link rel="canonical" href="https://wasla.todiai.com/changelog/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Wasla by Todi">
+<meta property="og:title" content="Changelog · Wasla docs">
+<meta property="og:description" content="What changed in each release of every Wasla package.">
+<meta property="og:url" content="https://wasla.todiai.com/changelog/">
+<meta property="og:image" content="https://wasla.todiai.com/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ar_EG">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#f6f6f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0d12" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/site.js" defer></script>
+</head>
+<body class="is-docs">
+<a class="skip" href="#main"><span data-en>Skip to content</span><span data-ar>انتقل إلى المحتوى</span></a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="Wasla home"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#2b4bea"/><path d="M16 34l10 10 22-24" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Wasla</span> <small><span data-en>by Todi</span><span data-ar>من Todi</span></small></a>
+    <nav class="topnav" aria-label="Main"><a href="/docs/"><span data-en>Docs</span><span data-ar>التوثيق</span></a><a href="/docs/guides/silent-and-data/"><span data-en>Guides</span><span data-ar>الأدلة</span></a><a href="/docs/reference/message/"><span data-en>Reference</span><span data-ar>المرجع</span></a><a href="/changelog/" aria-current="page" class="on"><span data-en>Changelog</span><span data-ar>التغييرات</span></a><a href="/about/"><span data-en>About</span><span data-ar>عن المشروع</span></a><a href="/contact/"><span data-en>Contact</span><span data-ar>تواصل معنا</span></a></nav>
+    <div class="actions">
+      <a class="btn icon gh" href="https://github.com/TodiDigitalServices/wasla" aria-label="Wasla on GitHub"><svg viewBox="0 0 16 16" aria-hidden="true" width="18" height="18"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+      <button class="btn icon" id="theme" type="button" aria-label="Toggle dark mode">☾</button>
+      <button class="btn lang" id="lang" type="button" aria-label="Switch language">العربية</button>
+      <button class="btn icon menu-btn" id="menu" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar"><span></span></button>
+    </div>
+  </div>
+</header>
+<div class="scrim" id="scrim" hidden></div>
+<div class="docs-shell">
+<aside class="sidebar" id="sidebar" aria-label="Documentation"><nav class="sb-mobile" aria-label="Main"><a href="/docs/"><span data-en>Docs</span><span data-ar>التوثيق</span></a><a href="/docs/guides/silent-and-data/"><span data-en>Guides</span><span data-ar>الأدلة</span></a><a href="/docs/reference/message/"><span data-en>Reference</span><span data-ar>المرجع</span></a><a href="/changelog/" aria-current="page" class="on"><span data-en>Changelog</span><span data-ar>التغييرات</span></a><a href="/about/"><span data-en>About</span><span data-ar>عن المشروع</span></a><a href="/contact/"><span data-en>Contact</span><span data-ar>تواصل معنا</span></a></nav><nav class="sb-nav" aria-label="Documentation"><div class="sb-group"><p class="sb-title"><span data-en>Getting started</span><span data-ar>البداية</span></p><ul><li><a href="/docs/"><span data-en>How Wasla works</span><span data-ar>كيف تعمل Wasla</span></a></li></ul></div><div class="sb-group"><p class="sb-title"><span data-en>Client SDKs</span><span data-ar>مكتبات التطبيق</span></p><ul><li><a href="/docs/flutter/"><span data-en>Flutter</span><span data-ar>Flutter</span></a></li><li><a href="/docs/android/"><span data-en>Android (Kotlin / Java)</span><span data-ar>أندرويد (Kotlin / Java)</span></a></li><li><a href="/docs/ios/"><span data-en>iOS and macOS (Swift)</span><span data-ar>iOS وmacOS (Swift)</span></a></li></ul></div><div class="sb-group"><p class="sb-title"><span data-en>Provider setup</span><span data-ar>إعداد خدمات الإشعارات</span></p><ul><li><a href="/docs/setup/firebase/"><span data-en>Firebase (FCM)</span><span data-ar>Firebase (FCM)</span></a></li><li><a href="/docs/setup/huawei/"><span data-en>Huawei Push Kit</span><span data-ar>Huawei Push Kit</span></a></li><li><a href="/docs/setup/apple/"><span data-en>Apple (APNs)</span><span data-ar>Apple (APNs)</span></a></li></ul></div><div class="sb-group"><p class="sb-title"><span data-en>Server SDKs</span><span data-ar>مكتبات السيرفر</span></p><ul><li><a href="/docs/server/node/"><span data-en>Node.js</span><span data-ar>Node.js</span></a></li><li><a href="/docs/server/php/"><span data-en>PHP and Laravel</span><span data-ar>PHP وLaravel</span></a></li><li><a href="/docs/server/python/"><span data-en>Python</span><span data-ar>Python</span></a></li><li><a href="/docs/server/go/"><span data-en>Go</span><span data-ar>Go</span></a></li></ul></div><div class="sb-group"><p class="sb-title"><span data-en>Guides</span><span data-ar>أدلة</span></p><ul><li><a href="/docs/guides/silent-and-data/"><span data-en>Silent and data messages</span><span data-ar>الرسائل الصامتة ورسائل البيانات</span></a></li><li><a href="/docs/guides/deep-links/"><span data-en>Deep links and taps</span><span data-ar>الروابط العميقة والضغط</span></a></li><li><a href="/docs/guides/cleaning-tokens/"><span data-en>Cleaning dead tokens</span><span data-ar>تنظيف التوكنات الميتة</span></a></li><li><a href="/docs/guides/one-build-two-stores/"><span data-en>One build, two stores</span><span data-ar>نسخة واحدة لمتجرين</span></a></li><li><a href="/docs/guides/testing/"><span data-en>Testing pushes</span><span data-ar>اختبار الإشعارات</span></a></li></ul></div><div class="sb-group"><p class="sb-title"><span data-en>Reference</span><span data-ar>المرجع</span></p><ul><li><a href="/docs/reference/message/"><span data-en>Message</span><span data-ar>الرسالة</span></a></li><li><a href="/docs/reference/results/"><span data-en>Send results and errors</span><span data-ar>نتائج الإرسال والأخطاء</span></a></li><li><a href="/docs/reference/device/"><span data-en>Device registration</span><span data-ar>تسجيل الجهاز</span></a></li></ul></div><div class="sb-group"><p class="sb-title"><span data-en>Resources</span><span data-ar>مصادر</span></p><ul><li><a href="/docs/faq/"><span data-en>FAQ</span><span data-ar>أسئلة شائعة</span></a></li><li><a href="/changelog/" class="on" aria-current="page"><span data-en>Changelog</span><span data-ar>سجل التغييرات</span></a></li></ul></div></nav></aside>
+<main id="main" class="doc">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/docs/"><span data-en>Docs</span><span data-ar>التوثيق</span></a><span>/</span><span data-en>Resources</span><span data-ar>مصادر</span></nav>
+  <article class="doc-content">
+    <h1><span data-en>Changelog</span><span data-ar>سجل التغييرات</span></h1>
+<p class="lead"><span data-en>Each Wasla package is versioned on its own. This page collects every package's changelog, newest first. The source files live next to each package on GitHub.</span><span data-ar>كل مكتبة في Wasla لها إصداراتها الخاصة. تجمع هذه الصفحة سجل تغييرات كل المكتبات، الأحدث أولًا. الملفات الأصلية موجودة بجوار كل مكتبة على GitHub.</span></p>
+
+<div class="tablewrap"><table>
+  <thead><tr><th><span data-en>Package</span><span data-ar>المكتبة</span></th><th><span data-en>Latest</span><span data-ar>أحدث إصدار</span></th><th><span data-en>Install</span><span data-ar>التثبيت</span></th></tr></thead>
+  <tbody>
+    <tr><td><span data-en>Android (native)</span><span data-ar>أندرويد (Native)</span></td><td><code>0.1.1</code></td><td><code>com.github.TodiDigitalServices:wasla:v0.1.1</code></td></tr>
+    <tr><td>Flutter</td><td><code>0.1.0</code></td><td><code>flutter pub add wasla</code></td></tr>
+    <tr><td><span data-en>iOS and macOS (Swift)</span><span data-ar>iOS وmacOS (Swift)</span></td><td><code>0.1.0</code></td><td><code>https://github.com/TodiDigitalServices/wasla</code></td></tr>
+    <tr><td>Node.js</td><td><code>0.1.0</code></td><td><code>npm install @todiai/wasla</code></td></tr>
+    <tr><td>PHP</td><td><code>0.1.0</code></td><td><code>composer require todiai/wasla</code></td></tr>
+    <tr><td>Python</td><td><code>0.1.0</code></td><td><code>pip install todiai-wasla</code></td></tr>
+    <tr><td>Go</td><td><code>0.1.0</code></td><td><code>go get github.com/TodiDigitalServices/wasla/server-go</code></td></tr>
+  </tbody>
+</table></div>
+
+<div class="release">
+  <h2 id="android-native-0-1-1"><span data-en>Android (native)</span><span data-ar>أندرويد (Native)</span> <span class="ver">0.1.1</span><a class="anchor" href="#android-native-0-1-1" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li><span data-en>Works in apps built with Kotlin 2.1 and newer (0.1.0 needed Kotlin 2.3+).</span><span data-ar>تعمل في التطبيقات المبنية بـ Kotlin 2.1 وما بعده (الإصدار 0.1.0 كان يحتاج Kotlin 2.3 أو أحدث).</span></li>
+  </ul>
+  <p><a href="https://github.com/TodiDigitalServices/wasla/blob/main/android/CHANGELOG.md">android/CHANGELOG.md</a> · <a href="/docs/android/"><span data-en>Android guide</span><span data-ar>دليل أندرويد</span></a></p>
+</div>
+
+<div class="release">
+  <h2 id="android-native-0-1-0"><span data-en>Android (native)</span><span data-ar>أندرويد (Native)</span> <span class="ver">0.1.0</span><a class="anchor" href="#android-native-0-1-0" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li><span data-en>First release: runtime choice between FCM and Huawei Push Kit, one build for Google Play and AppGallery.</span><span data-ar>الإصدار الأول: اختيار بين FCM وHuawei Push Kit وقت التشغيل، ونسخة واحدة لـ Google Play وAppGallery.</span></li>
+    <li><span data-en><code>Wasla.init</code>, listener for token / message / tap, <code>initialMessage</code>, <code>handleNewIntent</code>, <code>deleteToken</code>.</span><span data-ar>‏<code>Wasla.init</code>، ومستمع للتوكن والرسائل والضغط، و<code>initialMessage</code> و<code>handleNewIntent</code> و<code>deleteToken</code>.</span></li>
+  </ul>
+</div>
+
+<div class="release">
+  <h2 id="flutter-0-1-0">Flutter <span class="ver">0.1.0</span><a class="anchor" href="#flutter-0-1-0" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li><span data-en>First release: one API over FCM, Huawei HMS Push Kit and APNs.</span><span data-ar>الإصدار الأول: واجهة واحدة فوق FCM وHuawei HMS Push Kit وAPNs.</span></li>
+    <li><span data-en>Runtime provider detection on Android (one build for Google Play and AppGallery).</span><span data-ar>اكتشاف الخدمة وقت التشغيل على أندرويد (نسخة واحدة لـ Google Play وAppGallery).</span></li>
+    <li><span data-en>macOS support (APNs).</span><span data-ar>دعم macOS ‏(APNs).</span></li>
+    <li><span data-en><code>init</code>, <code>onTokenRefresh</code>, <code>onMessage</code>, <code>onOpened</code>, <code>getInitialMessage</code>, <code>deleteToken</code>.</span><span data-ar>‏<code>init</code> و<code>onTokenRefresh</code> و<code>onMessage</code> و<code>onOpened</code> و<code>getInitialMessage</code> و<code>deleteToken</code>.</span></li>
+  </ul>
+  <p><a href="https://github.com/TodiDigitalServices/wasla/blob/main/flutter/CHANGELOG.md">flutter/CHANGELOG.md</a> · <a href="/docs/flutter/"><span data-en>Flutter guide</span><span data-ar>دليل Flutter</span></a></p>
+</div>
+
+<div class="release">
+  <h2 id="ios-and-macos-swift-0-1-0"><span data-en>iOS and macOS (Swift)</span><span data-ar>iOS وmacOS (Swift)</span> <span class="ver">0.1.0</span><a class="anchor" href="#ios-and-macos-swift-0-1-0" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li><span data-en>First release: APNs registration for iOS and macOS with sandbox / production detection.</span><span data-ar>الإصدار الأول: تسجيل APNs على iOS وmacOS مع تحديد بيئة sandbox أو production.</span></li>
+    <li><span data-en><code>register</code>, <code>onMessage</code>, <code>onOpened</code>, <code>onToken</code>, <code>takeInitialMessage</code>, <code>deleteToken</code>.</span><span data-ar>‏<code>register</code> و<code>onMessage</code> و<code>onOpened</code> و<code>onToken</code> و<code>takeInitialMessage</code> و<code>deleteToken</code>.</span></li>
+  </ul>
+  <p><a href="https://github.com/TodiDigitalServices/wasla/blob/main/apple/CHANGELOG.md">apple/CHANGELOG.md</a> · <a href="/docs/ios/"><span data-en>Swift guide</span><span data-ar>دليل Swift</span></a></p>
+</div>
+
+<div class="release">
+  <h2 id="node-js-server-0-1-0"><span data-en>Node.js server</span><span data-ar>سيرفر Node.js</span> <span class="ver">0.1.0</span><a class="anchor" href="#node-js-server-0-1-0" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li><span data-en>First release: <code>Wasla.send</code> and <code>sendMany</code> routing to FCM HTTP v1, HMS Push Kit and APNs (HTTP/2, .p8).</span><span data-ar>الإصدار الأول: ‏<code>Wasla.send</code> و<code>sendMany</code> مع التوجيه إلى FCM HTTP v1 وHMS Push Kit وAPNs ‏(HTTP/2 ومفتاح .p8).</span></li>
+    <li><span data-en>Zero runtime dependencies. Dead-token detection via <code>invalidToken</code>.</span><span data-ar>بدون أي اعتماديات وقت التشغيل. اكتشاف التوكنات الميتة عبر <code>invalidToken</code>.</span></li>
+  </ul>
+  <p><a href="https://github.com/TodiDigitalServices/wasla/blob/main/server-node/CHANGELOG.md">server-node/CHANGELOG.md</a> · <a href="/docs/server/node/"><span data-en>Node.js guide</span><span data-ar>دليل Node.js</span></a></p>
+</div>
+
+<div class="release">
+  <h2 id="php-server-0-1-0"><span data-en>PHP server</span><span data-ar>سيرفر PHP</span> <span class="ver">0.1.0</span><a class="anchor" href="#php-server-0-1-0" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li><span data-en>First release: FCM HTTP v1, Huawei Push Kit v1 and APNs (HTTP/2, .p8 token auth) behind one <code>Wasla::send</code>.</span><span data-ar>الإصدار الأول: ‏FCM HTTP v1 وHuawei Push Kit v1 وAPNs ‏(HTTP/2 والمصادقة بمفتاح .p8) خلف <code>Wasla::send</code> واحد.</span></li>
+    <li><span data-en><code>sendMany</code>, <code>Wasla::invalidTokens</code>, injectable HTTP client.</span><span data-ar>‏<code>sendMany</code> و<code>Wasla::invalidTokens</code> وإمكانية تمرير عميل HTTP خاص.</span></li>
+  </ul>
+  <p><a href="https://github.com/TodiDigitalServices/wasla/blob/main/server-php/CHANGELOG.md">server-php/CHANGELOG.md</a> · <a href="/docs/server/php/"><span data-en>PHP guide</span><span data-ar>دليل PHP</span></a></p>
+</div>
+
+<div class="release">
+  <h2 id="python-server-0-1-0"><span data-en>Python server</span><span data-ar>سيرفر Python</span> <span class="ver">0.1.0</span><a class="anchor" href="#python-server-0-1-0" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li><span data-en>First release: FCM HTTP v1, Huawei Push Kit v1 and APNs (HTTP/2, .p8 token auth) behind one <code>Wasla.send</code>.</span><span data-ar>الإصدار الأول: ‏FCM HTTP v1 وHuawei Push Kit v1 وAPNs ‏(HTTP/2 والمصادقة بمفتاح .p8) خلف <code>Wasla.send</code> واحد.</span></li>
+    <li><span data-en>Async-first API (<code>send</code>, <code>send_many</code>) with blocking wrappers (<code>send_sync</code>, <code>send_many_sync</code>).</span><span data-ar>واجهة غير متزامنة أساسًا (<code>send</code> و<code>send_many</code>) مع نسخ متزامنة (<code>send_sync</code> و<code>send_many_sync</code>).</span></li>
+    <li><span data-en><code>invalid_tokens</code>, <code>SendResult</code> dataclass, injectable <code>httpx</code> transport.</span><span data-ar>‏<code>invalid_tokens</code> وكلاس البيانات <code>SendResult</code> وإمكانية تمرير <code>httpx</code> transport خاص.</span></li>
+  </ul>
+  <p><a href="https://github.com/TodiDigitalServices/wasla/blob/main/server-python/CHANGELOG.md">server-python/CHANGELOG.md</a> · <a href="/docs/server/python/"><span data-en>Python guide</span><span data-ar>دليل Python</span></a></p>
+</div>
+
+<div class="release">
+  <h2 id="go-server-0-1-0"><span data-en>Go server</span><span data-ar>سيرفر Go</span> <span class="ver">0.1.0</span><a class="anchor" href="#go-server-0-1-0" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li><span data-en>First release: FCM HTTP v1, Huawei Push Kit v1 and APNs (HTTP/2, .p8 token auth) behind one <code>Wasla.Send</code>.</span><span data-ar>الإصدار الأول: ‏FCM HTTP v1 وHuawei Push Kit v1 وAPNs ‏(HTTP/2 والمصادقة بمفتاح .p8) خلف <code>Wasla.Send</code> واحد.</span></li>
+    <li><span data-en><code>SendMany</code> (concurrent, order preserved), <code>InvalidTokens</code>, injectable <code>*http.Client</code>.</span><span data-ar>‏<code>SendMany</code> (متوازٍ مع الحفاظ على الترتيب) و<code>InvalidTokens</code> وإمكانية تمرير <code>*http.Client</code> خاص.</span></li>
+  </ul>
+  <p><a href="https://github.com/TodiDigitalServices/wasla/blob/main/server-go/CHANGELOG.md">server-go/CHANGELOG.md</a> · <a href="/docs/server/go/"><span data-en>Go guide</span><span data-ar>دليل Go</span></a></p>
+</div>
+
+<h2 id="roadmap"><span data-en>Roadmap</span><span data-ar>خطة التطوير</span><a class="anchor" href="#roadmap" aria-label="Link to this section">#</a></h2>
+<ul>
+  <li><span data-en><b>v0.1 (released):</b> Flutter (Android FCM + HMS, iOS + macOS APNs), native Android, native Swift, Node.js, PHP, Python and Go servers.</span><span data-ar><b>الإصدار 0.1 (متاح):</b> ‏Flutter (أندرويد FCM وHMS، وiOS وmacOS عبر APNs)، وأندرويد Native، وSwift Native، وسيرفرات Node.js وPHP وPython وGo.</span></li>
+  <li><span data-en><b>Next:</b> Web Push, background data handler in Dart.</span><span data-ar><b>التالي:</b> ‏Web Push، ومعالج بيانات في الخلفية لـ Dart.</span></li>
+  <li><span data-en><b>Later:</b> React Native, HarmonyOS NEXT.</span><span data-ar><b>لاحقًا:</b> ‏React Native وHarmonyOS NEXT.</span></li>
+</ul>
+<div class="callout note"><p><span data-en>Want to follow releases? Watch the repository on GitHub and choose "Releases only".</span><span data-ar>تريد متابعة الإصدارات؟ فعّل Watch على المستودع في GitHub واختر "Releases only".</span></p></div>
+
+  </article>
+  <div class="doc-meta">
+    <a href="https://github.com/TodiDigitalServices/wasla/edit/main/site/content/changelog.html" class="edit">✎ <span data-en>Edit this page on GitHub</span><span data-ar>عدّل هذه الصفحة على GitHub</span></a>
+    <a href="https://github.com/TodiDigitalServices/wasla/issues/new/choose"><span data-en>Report a problem with this page</span><span data-ar>أبلغ عن مشكلة في هذه الصفحة</span></a>
+  </div>
+  <nav class="pager reveal" aria-label="Previous and next"><a class="prev" href="/docs/faq/"><small><span data-en>Previous</span><span data-ar>السابق</span></small><span><span data-en>FAQ</span><span data-ar>أسئلة شائعة</span></span></a><span></span></nav>
+</main>
+<aside class="toc" aria-label="On this page"><div class="toc-inner"><p class="toc-title"><span data-en>On this page</span><span data-ar>في هذه الصفحة</span></p><ul id="toc"></ul></div></aside>
+</div>
+<footer class="site-foot">
+  <div class="wrap fgrid">
+    <div class="fbrand">
+      <a class="brand" href="/"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#2b4bea"/><path d="M16 34l10 10 22-24" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Wasla</span></a>
+      <p><span data-en>One API for push notifications on every device. Open source, self-hosted, no middleman.</span><span data-ar>واجهة واحدة للإشعارات على كل الأجهزة. مفتوحة المصدر، تعمل على سيرفرك، وبدون وسيط.</span></p>
+      <p class="todi"><span data-en>A project by</span><span data-ar>مشروع من</span> <a href="https://todiai.com">Todi Digital Services</a></p>
+    </div>
+    <div class="fcol"><h4><span data-en>Docs</span><span data-ar>التوثيق</span></h4><a href="/docs/"><span data-en>Getting started</span><span data-ar>البداية</span></a><a href="/docs/flutter/">Flutter</a><a href="/docs/android/"><span data-en>Android</span><span data-ar>أندرويد</span></a><a href="/docs/ios/">iOS · macOS</a><a href="/docs/server/node/"><span data-en>Server SDKs</span><span data-ar>مكتبات السيرفر</span></a></div>
+    <div class="fcol"><h4><span data-en>Resources</span><span data-ar>مصادر</span></h4><a href="/docs/reference/message/"><span data-en>Reference</span><span data-ar>المرجع</span></a><a href="/docs/faq/"><span data-en>FAQ</span><span data-ar>أسئلة شائعة</span></a><a href="/changelog/"><span data-en>Changelog</span><span data-ar>سجل التغييرات</span></a><a href="https://github.com/TodiDigitalServices/wasla">GitHub</a><a href="https://pub.dev/packages/wasla">pub.dev</a></div>
+    <div class="fcol"><h4>Todi</h4><a href="/about/"><span data-en>About</span><span data-ar>عن المشروع</span></a><a href="/contact/"><span data-en>Contact</span><span data-ar>تواصل معنا</span></a><a href="https://todiai.com">todiai.com</a><a href="mailto:contact@todiai.com">contact@todiai.com</a><a href="https://github.com/TodiDigitalServices/wasla/blob/main/NOTICE"><span data-en>License and NOTICE</span><span data-ar>الرخصة وملف NOTICE</span></a></div>
+  </div>
+  <div class="wrap fbottom">
+    <span>© 2026 Todi Digital Services · Apache-2.0</span>
+    <span><a href="https://www.npmjs.com/package/@todiai/wasla">npm</a> · <a href="https://packagist.org/packages/todiai/wasla">Packagist</a> · <a href="https://pypi.org/project/todiai-wasla/">PyPI</a> · <a href="https://pkg.go.dev/github.com/TodiDigitalServices/wasla/server-go">pkg.go.dev</a></span>
+  </div>
+</footer>
+</body>
+</html>

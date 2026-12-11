@@ -1,0 +1,110 @@
+<p class="lead">[[A device registration is the small JSON object every Wasla client returns and every server SDK accepts: which push service the device uses, its token, and for Apple devices the APNs environment. Store it as it is; you never need to transform it.||تسجيل الجهاز هو كائن JSON صغير ترجعه كل مكتبات Wasla في التطبيق وتقبله كل مكتبات السيرفر: خدمة الإشعارات التي يستخدمها الجهاز، والتوكن، وبيئة APNs لأجهزة أبل. خزّنه كما هو، ولا تحتاج إلى تحويله أبدًا.]]</p>
+
+<code-block lang="json" title="registration">
+{ "provider": "fcm", "token": "dXk3c1Zr…:APA91bH…" }
+{ "provider": "hms", "token": "IQAAAACy0kYk…" }
+{ "provider": "apns", "token": "80f1c2a9…e4", "env": "production" }
+</code-block>
+
+<h2>[[Fields||الحقول]]</h2>
+<div class="tablewrap"><table>
+  <thead><tr><th>[[Field||الحقل]]</th><th>[[Values||القيم]]</th><th>[[Notes||ملاحظات]]</th></tr></thead>
+  <tbody>
+    <tr><td>`provider`</td><td>`fcm`, `hms`, `apns`</td><td>[[Required. Decides which push service the server calls.||مطلوب. يحدد خدمة الإشعارات التي يتصل بها السيرفر.]]</td></tr>
+    <tr><td>`token`</td><td>[[string||نص]]</td><td>[[Required. FCM and Huawei tokens are long opaque strings. APNs tokens are the device token as lowercase hex (64 characters today). Treat all of them as opaque and do not check their length.||مطلوب. توكنات FCM وهواوي نصوص طويلة غير مفهومة. توكنات APNs هي device token بصيغة hex بحروف صغيرة (64 حرفًا حاليًا). تعامل معها جميعًا كنصوص مغلقة ولا تتحقق من طولها.]]</td></tr>
+    <tr><td>`env`</td><td>`sandbox`, `production`</td><td>[[APNs only, optional. Which APNs environment issued the token.||لـ APNs فقط، واختياري. يحدد بيئة APNs التي أصدرت التوكن.]]</td></tr>
+  </tbody>
+</table></div>
+
+<div class="callout warn"><p>[[<b>Never guess the provider from the token.</b> Token formats are not documented contracts and change over time. The app knows which service it registered with; always store the `provider` it reports.||<b>لا تخمّن الخدمة من شكل التوكن أبدًا.</b> صيغ التوكنات ليست موثقة كعقد ثابت وتتغير مع الوقت. التطبيق يعرف الخدمة التي سجّل بها، فخزّن دائمًا قيمة `provider` التي يرسلها.]]</p></div>
+
+<h2>[[What each client returns||ما ترجعه كل مكتبة تطبيق]]</h2>
+<div class="tablewrap"><table>
+  <thead><tr><th>[[Client||المكتبة]]</th><th>[[Method||الدالة]]</th><th>[[Output||الناتج]]</th></tr></thead>
+  <tbody>
+    <tr><td>Flutter</td><td>`WaslaRegistration.toJson()`</td><td>[[A `Map` with `provider`, `token`, and `env` only when it is set (Apple devices).||`Map` فيه `provider` و`token`، و`env` فقط عندما تكون موجودة (أجهزة أبل).]]</td></tr>
+    <tr><td>[[Android (native)||أندرويد (native)]]</td><td>`WaslaRegistration.toJson()`</td><td>[[A JSON `String` with `provider` (`fcm` or `hms`) and `token`. No `env`.||نص JSON (`String`) فيه `provider` (`fcm` أو `hms`) و`token`، بدون `env`.]]</td></tr>
+    <tr><td>[[iOS / macOS (native)||iOS / macOS (native)]]</td><td>`WaslaRegistration.toJSON()`</td><td>[[A JSON `String` with sorted keys: `env`, `provider` (always `apns`), `token`. `env` is always present.||نص JSON (`String`) بمفاتيح مرتبة: `env` و`provider` (دائمًا `apns`) و`token`. وقيمة `env` موجودة دائمًا.]]</td></tr>
+  </tbody>
+</table></div>
+<p>[[`provider` on the client can also be `none` (Flutter `WaslaProvider.none`, Android `WaslaProvider.NONE`) when the device has no push channel, but then `init` returns null and there is nothing to store.||قد تكون قيمة `provider` في التطبيق `none` أيضًا (في Flutter `WaslaProvider.none` وفي أندرويد `WaslaProvider.NONE`) عندما لا توجد قناة إشعارات على الجهاز، لكن عندها ترجع `init` القيمة null فلا يوجد شيء لتخزينه.]]</p>
+
+<h2>[[The env field||الحقل env]]</h2>
+<p>[[APNs tokens from development builds only work on the sandbox host, and production tokens only on the production host. The Apple clients detect the environment from the app's provisioning profile (the Simulator is always `sandbox`; TestFlight, App Store and Developer ID builds are `production`). See <a href="/docs/setup/apple/">Apple (APNs)</a>.||توكنات APNs من نسخ التطوير تعمل فقط على عنوان sandbox، وتوكنات production تعمل فقط على عنوان production. تكتشف مكتبات أبل البيئة من ملف التوقيع (provisioning profile) الخاص بالتطبيق (المحاكي دائمًا `sandbox`، ونسخ TestFlight وApp Store وDeveloper ID تكون `production`). راجع <a href="/docs/setup/apple/">Apple (APNs)</a>.]]</p>
+<p>[[When a stored APNs device has no `env`, the server SDKs use their default environment, which is production unless you change it:||عندما لا يحتوي جهاز APNs مخزّن على `env`، تستخدم مكتبات السيرفر البيئة الافتراضية، وهي production ما لم تغيّرها:]]</p>
+
+<code-tabs>
+<code-tab label="Node.js" lang="js">
+apns: { key, keyId, teamId, bundleId, production: false } // devices without env go to the sandbox
+</code-tab>
+<code-tab label="PHP" lang="php">
+new ApnsProvider($key, $keyId, $teamId, $bundleId, production: false);
+</code-tab>
+<code-tab label="Python" lang="python">
+ApnsProvider(key, key_id, team_id, bundle_id, production=False)
+</code-tab>
+<code-tab label="Go" lang="go">
+apns.Sandbox = true // devices without Env go to the sandbox
+</code-tab>
+</code-tabs>
+<p>[[A device's own `env` always wins over this default. `env` is ignored for `fcm` and `hms` devices.||قيمة `env` الخاصة بالجهاز لها الأولوية دائمًا على هذا الافتراضي. وتُتجاهل `env` مع أجهزة `fcm` و`hms`.]]</p>
+
+<h2>[[Device types in the server SDKs||نوع الجهاز في مكتبات السيرفر]]</h2>
+<code-tabs>
+<code-tab label="Node.js" lang="ts">
+import type { Device } from "@todiai/wasla";
+
+// type Provider = "fcm" | "hms" | "apns";
+// interface Device { provider: Provider; token: string; env?: "sandbox" | "production" }
+const device: Device = JSON.parse(row.registration);
+</code-tab>
+<code-tab label="PHP" lang="php">
+// array{provider: string, token: string, env?: string}
+$device = json_decode($row->registration, true);
+$wasla->send($device, ['title' => 'Hi']);
+</code-tab>
+<code-tab label="Python" lang="python">
+from wasla import Device  # TypedDict: provider, token, env (optional)
+
+device: Device = json.loads(row["registration"])
+await wasla.send(device, {"title": "Hi"})
+</code-tab>
+<code-tab label="Go" lang="go">
+// type Device struct {
+//     Provider ProviderName `json:"provider"` // wasla.ProviderFCM, ProviderHMS, ProviderAPNs
+//     Token    string       `json:"token"`
+//     Env      string       `json:"env,omitempty"` // wasla.EnvSandbox, wasla.EnvProduction
+// }
+var device wasla.Device
+if err := json.Unmarshal(row.Registration, &device); err != nil { /* ... */ }
+</code-tab>
+</code-tabs>
+
+<h2>[[Storing registrations||تخزين التسجيلات]]</h2>
+<p>[[A user can have several devices, and one device can move between users (sign out, sign in as someone else). A table keyed by token handles both:||المستخدم الواحد قد يملك أكثر من جهاز، والجهاز الواحد قد ينتقل بين المستخدمين (تسجيل خروج ثم دخول بحساب آخر). جدول مفتاحه التوكن يتعامل مع الحالتين:]]</p>
+<code-block lang="sql" title="schema.sql">
+CREATE TABLE push_devices (
+  token       TEXT PRIMARY KEY,
+  provider    TEXT NOT NULL CHECK (provider IN ('fcm', 'hms', 'apns')),
+  env         TEXT CHECK (env IN ('sandbox', 'production')),
+  user_id     BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  updated_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX push_devices_user ON push_devices (user_id);
+</code-block>
+<ul>
+  <li>[[<b>Upsert on every registration.</b> When the app sends a registration, insert it or update `user_id`, `provider`, `env` and `updated_at` for that token.||<b>أدخل أو حدّث مع كل تسجيل.</b> عندما يرسل التطبيق تسجيلًا، أضفه أو حدّث `user_id` و`provider` و`env` و`updated_at` لنفس التوكن.]]</li>
+  <li>[[<b>Register on every app start,</b> not only the first. Tokens change; the clients also report new tokens through their token-refresh event.||<b>سجّل مع كل تشغيل للتطبيق</b> وليس أول مرة فقط. التوكنات تتغير، ومكتبات التطبيق ترسل التوكنات الجديدة أيضًا عبر حدث تحديث التوكن.]]</li>
+  <li>[[<b>Delete on sign-out</b> (and call `deleteToken` in the app), and delete whenever a send returns `invalidToken`.||<b>احذف عند تسجيل الخروج</b> (واستدعِ `deleteToken` في التطبيق)، واحذف كلما رجعت عملية إرسال بـ `invalidToken`.]]</li>
+</ul>
+
+<h2>[[Validating what the app sends||التحقق مما يرسله التطبيق]]</h2>
+<p>[[Your registration endpoint receives data from clients, so check it before saving:||نقطة التسجيل في الـ API الخاص بك تستقبل بيانات من التطبيقات، فتحقق منها قبل الحفظ:]]</p>
+<ul>
+  <li>[[`provider` is one of `fcm`, `hms`, `apns`.||قيمة `provider` واحدة من `fcm` و`hms` و`apns`.]]</li>
+  <li>[[`token` is a non-empty string with a sane maximum length (for example 4096 characters).||قيمة `token` نص غير فارغ وبحد أقصى معقول للطول (مثلًا 4096 حرفًا).]]</li>
+  <li>[[`env`, when present, is `sandbox` or `production`.||قيمة `env`، إن وُجدت، هي `sandbox` أو `production`.]]</li>
+  <li>[[The request is authenticated, so a registration is always tied to the signed-in user.||الطلب مُصادق عليه، حتى يرتبط التسجيل دائمًا بالمستخدم المسجّل دخوله.]]</li>
+</ul>
+
+<p>[[Next: <a href="/docs/reference/message/">Message reference</a> and <a href="/docs/guides/cleaning-tokens/">Cleaning dead tokens</a>.||التالي: <a href="/docs/reference/message/">مرجع الرسالة</a> و<a href="/docs/guides/cleaning-tokens/">تنظيف التوكنات الميتة</a>.]]</p>

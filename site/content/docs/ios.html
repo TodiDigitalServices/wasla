@@ -1,0 +1,175 @@
+<p class="lead">[[Wasla for Swift registers iPhone, iPad and Mac apps with Apple Push Notification service directly, with no Firebase. It returns the same registration shape as Wasla on Android and Flutter, detects sandbox or production for you, and gives you closures for messages, taps and token changes.||Wasla لـ Swift تسجّل تطبيقات iPhone وiPad وMac في Apple Push Notification service مباشرة بدون Firebase. ترجع نفس شكل التسجيل الذي ترجعه Wasla على أندرويد وFlutter، وتحدد بيئة sandbox أو production تلقائيًا، وتعطيك closures للرسائل والضغطات وتغيّر التوكن.]]</p>
+
+<div class="callout note"><p>[[Minimums: iOS 13 and macOS 10.15. Building with Flutter? Use the <a href="/docs/flutter/">Flutter plugin</a> instead.||الحد الأدنى: iOS 13 وmacOS 10.15. تبني بـ Flutter؟ استخدم <a href="/docs/flutter/">إضافة Flutter</a> بدلًا من ذلك.]]</p></div>
+
+<h2>[[Install||التثبيت]]</h2>
+<p>[[In Xcode choose <b>File › Add Package Dependencies</b>, enter the repository URL and add the `Wasla` library to your app target.||في Xcode اختر <b>File › Add Package Dependencies</b>، وأدخل رابط المستودع، وأضف مكتبة `Wasla` إلى هدف التطبيق.]]</p>
+<install>https://github.com/TodiDigitalServices/wasla</install>
+<p>[[Or in `Package.swift`:||أو داخل `Package.swift`:]]</p>
+<code-block lang="swift" title="Package.swift">
+dependencies: [
+  .package(url: "https://github.com/TodiDigitalServices/wasla", from: "0.1.0")
+],
+targets: [
+  .target(name: "MyApp", dependencies: [.product(name: "Wasla", package: "wasla")])
+]
+</code-block>
+
+<h2>[[Capabilities||الإمكانيات (Capabilities)]]</h2>
+<ol class="steps">
+  <li>[[Select your app target, then <b>Signing & Capabilities</b>, and add <b>Push Notifications</b>.||اختر هدف التطبيق ثم <b>Signing & Capabilities</b>، وأضف <b>Push Notifications</b>.]]</li>
+  <li>[[On iOS, add <b>Background Modes</b> and tick <b>Remote notifications</b> if you send silent pushes.||على iOS أضف <b>Background Modes</b> وفعّل <b>Remote notifications</b> إذا كنت ترسل إشعارات صامتة.]]</li>
+  <li>[[Create an APNs `.p8` key for your server and note the Key ID and Team ID: see <a href="/docs/setup/apple/">Apple setup</a>.||أنشئ مفتاح APNs بصيغة `.p8` لسيرفرك وسجّل Key ID وTeam ID: راجع <a href="/docs/setup/apple/">إعداد أبل</a>.]]</li>
+</ol>
+
+<h2>[[Wire up the app delegate||ربط الـ App Delegate]]</h2>
+<p>[[APNs reports the device token to your app delegate, so forward three calls to Wasla. `start(launchOptions:)` makes Wasla the `UNUserNotificationCenter` delegate and keeps the notification that launched the app. In SwiftUI, attach the delegate with `@UIApplicationDelegateAdaptor` or `@NSApplicationDelegateAdaptor`.||تُبلغ APNs الـ app delegate بتوكن الجهاز، لذلك مرّر ثلاثة استدعاءات إلى Wasla. تجعل `start(launchOptions:)` من Wasla الـ delegate لـ `UNUserNotificationCenter` وتحفظ الإشعار الذي فتح التطبيق. في SwiftUI اربط الـ delegate بـ `@UIApplicationDelegateAdaptor` أو `@NSApplicationDelegateAdaptor`.]]</p>
+<code-tabs>
+<code-tab label="iOS" lang="swift">
+import SwiftUI
+import UIKit
+import Wasla
+
+final class AppDelegate: NSObject, UIApplicationDelegate {
+  func application(_ application: UIApplication,
+                   didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+    Wasla.shared.start(launchOptions: launchOptions)
+    return true
+  }
+
+  func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+    Wasla.shared.didRegister(deviceToken: deviceToken)
+  }
+
+  func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+    Wasla.shared.didFailToRegister(error: error)
+  }
+
+  // Silent (content-available) pushes
+  func application(_ application: UIApplication,
+                   didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+                   fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void) {
+    Wasla.shared.didReceiveRemoteNotification(userInfo)
+    completionHandler(.newData)
+  }
+}
+
+@main
+struct MyApp: App {
+  @UIApplicationDelegateAdaptor(AppDelegate.self) var delegate
+  var body: some Scene { WindowGroup { ContentView() } }
+}
+</code-tab>
+<code-tab label="macOS" lang="swift">
+import SwiftUI
+import AppKit
+import Wasla
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+  func applicationDidFinishLaunching(_ notification: Notification) {
+    Wasla.shared.start()
+  }
+
+  func application(_ application: NSApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+    Wasla.shared.didRegister(deviceToken: deviceToken)
+  }
+
+  func application(_ application: NSApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+    Wasla.shared.didFailToRegister(error: error)
+  }
+
+  func application(_ application: NSApplication, didReceiveRemoteNotification userInfo: [String: Any]) {
+    Wasla.shared.didReceiveRemoteNotification(userInfo)
+  }
+}
+
+@main
+struct MyApp: App {
+  @NSApplicationDelegateAdaptor(AppDelegate.self) var delegate
+  var body: some Scene { WindowGroup { ContentView() } }
+}
+</code-tab>
+</code-tabs>
+
+<h2>[[Register||التسجيل]]</h2>
+<p>[[`Wasla` is `@MainActor`; call it from the main actor, for example in a SwiftUI `.task`. `register()` asks for permission (alert, badge, sound), registers with APNs and returns the registration. It throws if APNs refuses or does not answer within 30 seconds.||`Wasla` معلَّمة بـ `@MainActor`، فاستدعها من الـ main actor، مثلًا داخل `.task` في SwiftUI. تطلب `register()` الإذن (تنبيه وشارة وصوت)، وتسجّل في APNs، وترجع التسجيل. وترمي خطأ إذا رفضت APNs أو لم ترد خلال 30 ثانية.]]</p>
+<code-block lang="swift" title="ContentView.swift" hl="9-10">
+import Wasla
+
+func setUpPush() async {
+  let wasla = Wasla.shared
+  wasla.onMessage = { message in print("foreground:", message.title ?? "", message.data) }
+  wasla.onOpened = { message in openScreen(message.data) }
+  wasla.onToken = { registration in Task { try? await api.saveDevice(registration.toJSON()) } }
+  if let first = wasla.takeInitialMessage() { openScreen(first.data) }   // launched by a tap
+  do {
+    let registration = try await wasla.register()   // {provider: "apns", token, env}
+    try await api.saveDevice(registration.toJSON())
+  } catch {
+    print("push registration failed:", error.localizedDescription)
+  }
+}
+</code-block>
+<p>[[`registration.toJSON()` returns `{"env":"sandbox","provider":"apns","token":"…"}` (sorted keys). Store it as it is and pass it unchanged to any <a href="/docs/server/node/">server SDK</a>. To register without the prompt, for example when you ask later, use `register(requestPermission: false)` and call `requestPermission()` when you are ready; it returns `true` when allowed.||تُرجع `registration.toJSON()` الشكل `{"env":"sandbox","provider":"apns","token":"…"}` بمفاتيح مرتبة. خزّنه كما هو ومرّره بدون تعديل لأي <a href="/docs/server/node/">مكتبة سيرفر</a>. للتسجيل بدون رسالة الإذن، مثلًا لو ستطلبه لاحقًا، استخدم `register(requestPermission: false)` ثم استدعِ `requestPermission()` عندما تكون جاهزًا، وترجع `true` عند السماح.]]</p>
+
+<h3>[[Sandbox or production||Sandbox أو Production]]</h3>
+<p>[[APNs issues different tokens for development-signed builds and for App Store, TestFlight and Developer ID builds, and each only works on its own APNs host. Wasla reads the embedded provisioning profile and sets `env` to `sandbox` for development builds (and always in the Simulator), `production` otherwise. The server SDKs use `env` to pick the host, so always store it with the token.||تصدر APNs توكنات مختلفة لنسخ التطوير ولنسخ App Store وTestFlight وDeveloper ID، وكل توكن يعمل فقط مع خادم APNs الخاص به. تقرأ Wasla ملف الـ provisioning المضمّن وتضبط `env` على `sandbox` لنسخ التطوير (ودائمًا على المحاكي)، و`production` فيما عدا ذلك. تستخدم مكتبات السيرفر قيمة `env` لاختيار الخادم، لذلك خزّنها دائمًا مع التوكن.]]</p>
+
+<h2>[[Receive messages and taps||استقبال الرسائل والضغطات]]</h2>
+<div class="tablewrap"><table>
+  <thead><tr><th>[[Property||الخاصية]]</th><th>[[When it is called||متى تُستدعى]]</th></tr></thead>
+  <tbody>
+    <tr><td>`onMessage: ((WaslaMessage) -> Void)?`</td><td>[[A notification arrives while the app is in the foreground, or a silent push arrives through `didReceiveRemoteNotification`.||يصل إشعار والتطبيق في الواجهة، أو يصل إشعار صامت عبر `didReceiveRemoteNotification`.]]</td></tr>
+    <tr><td>`onOpened: ((WaslaMessage) -> Void)?`</td><td>[[The user tapped a notification while the app was running. Taps that come before you set it are queued and delivered when you set it.||ضغط المستخدم على إشعار والتطبيق يعمل. الضغطات التي تأتي قبل ضبطها تُحفظ وتُسلَّم عند ضبطها.]]</td></tr>
+    <tr><td>`onToken: ((WaslaRegistration) -> Void)?`</td><td>[[The token changed after the first registration. Save it.||تغيّر التوكن بعد التسجيل الأول. احفظه.]]</td></tr>
+    <tr><td>`showInForeground: Bool`</td><td>[[Default `true`: show the banner while the app is open. Set `false` to show your own UI from `onMessage`.||الافتراضي `true`: اعرض البانر والتطبيق مفتوح. اضبطها على `false` لتعرض واجهتك الخاصة من `onMessage`.]]</td></tr>
+  </tbody>
+</table></div>
+<p>[[`WaslaMessage` has `id`, `title`, `body` and `data` (`[String: String]`). `data` holds every top-level key of the payload except `aps`, converted to strings. `id` comes from `gcm.message_id` or `apns-id` in the payload when present.||يحتوي `WaslaMessage` على `id` و`title` و`body` و`data` (من نوع `[String: String]`). تحتوي `data` على كل مفاتيح المستوى الأول في الـ payload ما عدا `aps`، محوّلة إلى نصوص. ويأتي `id` من `gcm.message_id` أو `apns-id` في الـ payload إن وُجد.]]</p>
+
+<h3>[[The tap that launched the app||الضغطة التي فتحت التطبيق]]</h3>
+<p>[[`takeInitialMessage()` returns the notification that launched or opened the app, once. On iOS it comes from the launch options passed to `start(launchOptions:)`; a tap that arrives before `onOpened` is set is also kept here. Call it when your first screen is ready. More in <a href="/docs/guides/deep-links/">Deep links and taps</a>.||تُرجع `takeInitialMessage()` الإشعار الذي فتح التطبيق مرة واحدة. على iOS يأتي من launch options الممررة إلى `start(launchOptions:)`، والضغطة التي تصل قبل ضبط `onOpened` تُحفظ هنا أيضًا. استدعها عندما تصبح أول شاشة جاهزة. المزيد في <a href="/docs/guides/deep-links/">الروابط العميقة والضغط</a>.]]</p>
+
+<h2>[[Delete the token on sign-out||حذف التوكن عند تسجيل الخروج]]</h2>
+<code-block lang="swift">
+try await api.removeDevice()
+Wasla.shared.deleteToken()   // unregisters from remote notifications
+</code-block>
+<p>[[The next `register()` registers again and returns a token.||التسجيل التالي بـ `register()` يسجّل من جديد ويرجع توكن.]]</p>
+
+<h2>[[API summary||ملخص الواجهة]]</h2>
+<div class="tablewrap"><table>
+  <thead><tr><th>[[Member||العضو]]</th><th>[[What it does||الوظيفة]]</th></tr></thead>
+  <tbody>
+    <tr><td>`static let shared: Wasla`</td><td>[[The single instance (`@MainActor`).||النسخة الوحيدة (`@MainActor`).]]</td></tr>
+    <tr><td>`func start(launchOptions: [AnyHashable: Any]? = nil)`</td><td>[[Call once at launch. Becomes the notification center delegate.||تُستدعى مرة عند التشغيل، وتصبح الـ delegate لمركز الإشعارات.]]</td></tr>
+    <tr><td>`func requestPermission() async throws -> Bool`</td><td>[[Asks for alert, badge and sound. `true` when allowed.||تطلب إذن التنبيه والشارة والصوت، و`true` عند السماح.]]</td></tr>
+    <tr><td>`func register(requestPermission ask: Bool = true) async throws -> WaslaRegistration`</td><td>[[Registers with APNs and returns what to store.||تسجّل في APNs وترجع ما تخزّنه.]]</td></tr>
+    <tr><td>`func takeInitialMessage() -> WaslaMessage?`</td><td>[[The launching tap, once.||الضغطة التي فتحت التطبيق، مرة واحدة.]]</td></tr>
+    <tr><td>`func deleteToken()`</td><td>[[Stops this device receiving pushes.||توقف استقبال الإشعارات على هذا الجهاز.]]</td></tr>
+    <tr><td>`func didRegister(deviceToken: Data)`</td><td>[[Forward from the app delegate.||مرّرها من الـ app delegate.]]</td></tr>
+    <tr><td>`func didFailToRegister(error: Error)`</td><td>[[Forward from the app delegate.||مرّرها من الـ app delegate.]]</td></tr>
+    <tr><td>`func didReceiveRemoteNotification(_ userInfo: [AnyHashable: Any])`</td><td>[[Forward silent pushes.||مرّر الإشعارات الصامتة.]]</td></tr>
+    <tr><td>`struct WaslaRegistration { provider, token, env }` · `toJSON() -> String`</td><td>[[`provider` is always `"apns"`. `Codable`.||قيمة `provider` دائمًا `"apns"`. وهي `Codable`.]]</td></tr>
+    <tr><td>`struct WaslaMessage { id, title, body, data }` · `init(userInfo:)`</td><td>[[Parses any APNs payload.||تقرأ أي payload من APNs.]]</td></tr>
+    <tr><td>`enum WaslaError { case registrationFailed(String), timeout }`</td><td>[[Thrown by `register()`.||تُرمى من `register()`.]]</td></tr>
+  </tbody>
+</table></div>
+
+<h2>[[What to expect||ماذا تتوقع]]</h2>
+<ul>
+  <li>[[Visible notifications are reliable, even when the app is closed.||الإشعارات المرئية موثوقة حتى لو كان التطبيق مغلقًا.]]</li>
+  <li>[[Silent pushes are throttled by iOS and not delivered after the user force-quits the app. See <a href="/docs/guides/silent-and-data/">Silent and data messages</a>.||الإشعارات الصامتة يحدّ منها iOS ولا تصل بعد أن يغلق المستخدم التطبيق إجباريًا. راجع <a href="/docs/guides/silent-and-data/">الرسائل الصامتة ورسائل البيانات</a>.]]</li>
+  <li>[[Images need a Notification Service Extension in your app. The server SDKs set `mutable-content` and put the URL in `wasla_image` for it.||الصور تحتاج Notification Service Extension في تطبيقك. تضبط مكتبات السيرفر `mutable-content` وتضع الرابط في `wasla_image` لهذا الغرض.]]</li>
+  <li>[[You can test on the Simulator with `xcrun simctl push`: see <a href="/docs/guides/testing/">Testing pushes</a>.||يمكنك الاختبار على المحاكي بـ `xcrun simctl push`: راجع <a href="/docs/guides/testing/">اختبار الإشعارات</a>.]]</li>
+</ul>
+
+<h2>[[Troubleshooting||حل المشكلات]]</h2>
+<h3>`WaslaError.timeout`</h3>
+<p>[["APNs did not return a token in 30s. Check the Push Notifications capability, signing and network." Also check that you forward `didRegister(deviceToken:)` from your app delegate: without it Wasla never sees the token.||الرسالة "APNs did not return a token in 30s. Check the Push Notifications capability, signing and network." وتأكد أيضًا أنك تمرّر `didRegister(deviceToken:)` من الـ app delegate، فبدونها لا ترى Wasla التوكن أبدًا.]]</p>
+<h3>`WaslaError.registrationFailed`</h3>
+<p>[["APNs registration failed: …" carries Apple's reason, often a missing `aps-environment` entitlement because the capability or the provisioning profile lacks push.||الرسالة "APNs registration failed: …" تحمل سبب أبل، وغالبًا يكون غياب صلاحية `aps-environment` لأن الإمكانية أو ملف الـ provisioning لا يتضمن الإشعارات.]]</p>
+<h3>[[The server gets `BadDeviceToken`||السيرفر يتلقى `BadDeviceToken`]]</h3>
+<p>[[A sandbox token was sent to production or the reverse. Make sure you store `env` with the token and pass it to the server. See <a href="/docs/reference/results/">Send results and errors</a>.||تم إرسال توكن sandbox إلى production أو العكس. تأكد أنك تخزّن `env` مع التوكن وتمررها إلى السيرفر. راجع <a href="/docs/reference/results/">نتائج الإرسال والأخطاء</a>.]]</p>
+<h3>[[`onMessage` or `onOpened` never fire||`onMessage` أو `onOpened` لا تعمل]]</h3>
+<p>[[Another library set itself as the `UNUserNotificationCenter` delegate after `start`. Only one delegate receives these callbacks; call `start` last, or forward from your own delegate.||مكتبة أخرى جعلت نفسها الـ delegate لـ `UNUserNotificationCenter` بعد `start`. يستقبل delegate واحد فقط هذه الاستدعاءات، فاستدعِ `start` في الآخر، أو مرّر الاستدعاءات من الـ delegate الخاص بك.]]</p>

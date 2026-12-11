@@ -1,0 +1,199 @@
+<p class="lead">[[A Wasla message is one provider-neutral object. Every field is optional. The server SDKs turn it into an FCM HTTP v1 request, a Huawei Push Kit v1 request or an APNs request, depending on the device. This page lists every field, its name in each SDK, and exactly what it becomes for each provider.||رسالة Wasla كائن واحد لا يرتبط بخدمة معينة، وكل حقوله اختيارية. تحوّله مكتبات السيرفر إلى طلب FCM HTTP v1 أو طلب Huawei Push Kit v1 أو طلب APNs حسب الجهاز. تعرض هذه الصفحة كل حقل، واسمه في كل مكتبة، وما يتحول إليه بالضبط في كل خدمة.]]</p>
+
+<code-tabs>
+<code-tab label="Node.js" lang="js">
+await wasla.send(device, {
+  title: "طلبك وصل",
+  body: "Order #7 is at your door",
+  data: { orderId: "7", screen: "order" },
+  image: "https://example.com/order.png",
+  sound: "default",
+  badge: 1,
+  priority: "high",
+  ttl: 3600,
+  collapseKey: "order-7",
+  channelId: "orders",
+});
+</code-tab>
+<code-tab label="PHP" lang="php">
+$wasla->send($device, [
+    'title' => 'طلبك وصل',
+    'body' => 'Order #7 is at your door',
+    'data' => ['orderId' => '7', 'screen' => 'order'],
+    'image' => 'https://example.com/order.png',
+    'sound' => 'default',
+    'badge' => 1,
+    'priority' => 'high',
+    'ttl' => 3600,
+    'collapseKey' => 'order-7',
+    'channelId' => 'orders',
+]);
+</code-tab>
+<code-tab label="Python" lang="python">
+await wasla.send(device, {
+    "title": "طلبك وصل",
+    "body": "Order #7 is at your door",
+    "data": {"orderId": "7", "screen": "order"},
+    "image": "https://example.com/order.png",
+    "sound": "default",
+    "badge": 1,
+    "priority": "high",
+    "ttl": 3600,
+    "collapse_key": "order-7",   # collapseKey also works
+    "channel_id": "orders",      # channelId also works
+})
+</code-tab>
+<code-tab label="Go" lang="go">
+w.Send(ctx, device, wasla.Message{
+    Title:       "طلبك وصل",
+    Body:        "Order #7 is at your door",
+    Data:        map[string]string{"orderId": "7", "screen": "order"},
+    Image:       "https://example.com/order.png",
+    Sound:       "default",
+    Badge:       wasla.Int(1),
+    Priority:    wasla.PriorityHigh,
+    TTL:         time.Hour,
+    CollapseKey: "order-7",
+    ChannelID:   "orders",
+})
+</code-tab>
+</code-tabs>
+
+<h2>[[Fields||الحقول]]</h2>
+<div class="tablewrap"><table>
+  <thead><tr><th>[[Field||الحقل]]</th><th>Node.js / PHP</th><th>Python</th><th>Go</th><th>[[Type and default||النوع والقيمة الافتراضية]]</th></tr></thead>
+  <tbody>
+    <tr><td>[[Title||العنوان]]</td><td>`title`</td><td>`title`</td><td>`Title`</td><td>[[string||نص]]</td></tr>
+    <tr><td>[[Body||النص]]</td><td>`body`</td><td>`body`</td><td>`Body`</td><td>[[string||نص]]</td></tr>
+    <tr><td>[[Data||البيانات]]</td><td>`data`</td><td>`data`</td><td>`Data`</td><td>[[string to string map. PHP and Python convert other values to strings; Node.js expects strings; Go's type is `map[string]string`.||خريطة نص إلى نص. PHP وPython يحوّلان القيم الأخرى إلى نصوص؛ Node.js يتوقع نصوصًا؛ والنوع في Go هو `map[string]string`.]]</td></tr>
+    <tr><td>[[Image||الصورة]]</td><td>`image`</td><td>`image`</td><td>`Image`</td><td>[[URL string||رابط]]</td></tr>
+    <tr><td>[[Sound||الصوت]]</td><td>`sound`</td><td>`sound`</td><td>`Sound`</td><td>[[`"default"` or a bundled sound name||`"default"` أو اسم ملف صوت داخل التطبيق]]</td></tr>
+    <tr><td>[[Badge||الشارة]]</td><td>`badge`</td><td>`badge`</td><td>`Badge`</td><td>[[integer; Go uses `*int` so `wasla.Int(0)` clears the badge||عدد صحيح؛ في Go النوع `*int` لذا `wasla.Int(0)` تمسح الشارة]]</td></tr>
+    <tr><td>[[Silent||صامتة]]</td><td>`silent`</td><td>`silent`</td><td>`Silent`</td><td>[[bool, default false||منطقي، الافتراضي false]]</td></tr>
+    <tr><td>[[Priority||الأولوية]]</td><td>`priority`</td><td>`priority`</td><td>`Priority`</td><td>[[`"high"` or `"normal"`. Default `"high"` for visible, `"normal"` for silent. Go: `wasla.PriorityHigh`, `wasla.PriorityNormal`.||`"high"` أو `"normal"`. الافتراضي `"high"` للمرئية و`"normal"` للصامتة. في Go: `wasla.PriorityHigh` و`wasla.PriorityNormal`.]]</td></tr>
+    <tr><td>TTL</td><td>`ttl`</td><td>`ttl`</td><td>`TTL`</td><td>[[seconds (Go: `time.Duration`, whole seconds). Not set: the provider's default.||بالثواني (في Go: `time.Duration` بثوانٍ كاملة). إذا لم يُحدد: القيمة الافتراضية للخدمة.]]</td></tr>
+    <tr><td>[[Collapse key||مفتاح الدمج]]</td><td>`collapseKey`</td><td>`collapse_key` / `collapseKey`</td><td>`CollapseKey`</td><td>[[string||نص]]</td></tr>
+    <tr><td>[[Android channel||قناة أندرويد]]</td><td>`channelId`</td><td>`channel_id` / `channelId`</td><td>`ChannelID`</td><td>[[string (FCM and HMS only)||نص (FCM وHMS فقط)]]</td></tr>
+    <tr><td>[[Overrides||تجاوزات]]</td><td>`overrides`</td><td>`overrides`</td><td>`Overrides`</td><td>[[raw fields per provider, see below||حقول خام لكل خدمة، انظر بالأسفل]]</td></tr>
+  </tbody>
+</table></div>
+
+<p>[[Titles, bodies and data travel as UTF-8 on every provider, so Arabic text and emoji arrive unchanged.||العناوين والنصوص والبيانات تُرسل بترميز UTF-8 على كل الخدمات، فيصل النص العربي والإيموجي كما هما.]]</p>
+
+<h2>[[How each field maps||كيف يتحول كل حقل]]</h2>
+<p>[[This is what the SDKs build. It is the same in Node.js, PHP, Python and Go.||هذا ما تبنيه المكتبات، وهو نفسه في Node.js وPHP وPython وGo.]]</p>
+<div class="tablewrap"><table>
+  <thead><tr><th>[[Field||الحقل]]</th><th>FCM (HTTP v1 `message`)</th><th>Huawei Push Kit (v1 `message`)</th><th>APNs</th></tr></thead>
+  <tbody>
+    <tr><td>`title`, `body`</td><td>`notification.title`, `notification.body`</td><td>`notification.title/body` [[and||و]] `android.notification.title/body`</td><td>`aps.alert.title`, `aps.alert.body`</td></tr>
+    <tr><td>`data`</td><td>`data` [[(object)||(كائن)]]</td><td>`data` [[as a JSON string||كنص JSON]]</td><td>[[top-level keys of the payload, next to `aps`||مفاتيح في أعلى الـ payload بجانب `aps`]]</td></tr>
+    <tr><td>`image`</td><td>`notification.image`; [[for iOS tokens `aps.mutable-content: 1`||لتوكنات iOS: `aps.mutable-content: 1`]]</td><td>`notification.image`, `android.notification.image`</td><td>`aps.mutable-content: 1` [[and payload key||ومفتاح]] `wasla_image` [[(needs a Notification Service Extension to show)||(يحتاج Notification Service Extension لعرضها)]]</td></tr>
+    <tr><td>`sound`</td><td>`android.notification.sound`, `apns.payload.aps.sound`</td><td>`android.notification.default_sound` [[= true when `"default"`||= true عندما تكون `"default"`]]</td><td>`aps.sound`</td></tr>
+    <tr><td>`badge`</td><td>`apns.payload.aps.badge`</td><td>—</td><td>`aps.badge`</td></tr>
+    <tr><td>`priority`</td><td>`android.priority` `HIGH`/`NORMAL`; `apns-priority` `10`/`5`</td><td>`android.urgency` `HIGH`/`NORMAL`</td><td>`apns-priority` `10` [[(or `5` when `normal`)||(أو `5` مع `normal`)]]</td></tr>
+    <tr><td>`ttl`</td><td>`android.ttl` [[e.g.||مثل]] `"3600s"`</td><td>`android.ttl` `"3600s"`</td><td>`apns-expiration` [[= now + ttl (Unix seconds)||= الوقت الحالي + ttl (ثوانٍ Unix)]]</td></tr>
+    <tr><td>`collapseKey`</td><td>`android.collapse_key`, `apns-collapse-id`</td><td>`android.notification.tag`</td><td>`apns-collapse-id`</td></tr>
+    <tr><td>`channelId`</td><td>`android.notification.channel_id`</td><td>`android.notification.channel_id`</td><td>—</td></tr>
+    <tr><td>`silent: true`</td><td>[[no `notification`; `apns-push-type: background`, `aps.content-available: 1`, priority `normal`||بدون `notification`؛ `apns-push-type: background` و`aps.content-available: 1` وأولوية `normal`]]</td><td>[[no `notification`, data only, urgency `NORMAL`||بدون `notification`، بيانات فقط، والأولوية `NORMAL`]]</td><td>`aps.content-available: 1`, `apns-push-type: background`, `apns-priority: 5`, [[no alert||بدون alert]]</td></tr>
+  </tbody>
+</table></div>
+
+<p>[[Other things the SDKs always set:||أشياء أخرى تضبطها المكتبات دائمًا:]]</p>
+<ul>
+  <li>[[<b>Huawei:</b> every visible message gets `android.notification.click_action: {"type": 3}`, which opens the app. Push Kit rejects notification messages without a click action.||<b>هواوي:</b> كل رسالة مرئية تحصل على `android.notification.click_action: {"type": 3}` التي تفتح التطبيق. ترفض Push Kit رسائل الإشعارات التي ليس لها click action.]]</li>
+  <li>[[<b>APNs:</b> `apns-topic` is the bundle id you configured and `apns-push-type` is `alert` for visible messages.||<b>APNs:</b> قيمة `apns-topic` هي الـ bundle id الذي ضبطته، وقيمة `apns-push-type` هي `alert` للرسائل المرئية.]]</li>
+  <li>[[<b>FCM:</b> the request always carries an `apns` block too, so FCM tokens that belong to iOS apps get correct headers.||<b>FCM:</b> يحمل الطلب دائمًا كتلة `apns` أيضًا، حتى تحصل توكنات FCM الخاصة بتطبيقات iOS على الترويسات الصحيحة.]]</li>
+</ul>
+
+<p>[[As JSON, the FCM request for the example above looks like this:||بصيغة JSON يبدو طلب FCM للمثال السابق هكذا:]]</p>
+<code-block lang="json" title="POST https://fcm.googleapis.com/v1/projects/PROJECT_ID/messages:send">
+{
+  "message": {
+    "token": "DEVICE_TOKEN",
+    "android": {
+      "priority": "HIGH",
+      "ttl": "3600s",
+      "collapse_key": "order-7",
+      "notification": { "channel_id": "orders", "sound": "default" }
+    },
+    "apns": {
+      "headers": { "apns-priority": "10", "apns-collapse-id": "order-7" },
+      "payload": { "aps": { "sound": "default", "mutable-content": 1, "badge": 1 } }
+    },
+    "notification": { "title": "طلبك وصل", "body": "Order #7 is at your door", "image": "https://example.com/order.png" },
+    "data": { "orderId": "7", "screen": "order" }
+  }
+}
+</code-block>
+
+<p>[[And the APNs request for the same message:||وطلب APNs لنفس الرسالة:]]</p>
+<code-block lang="http" title="POST /3/device/DEVICE_TOKEN">
+apns-topic: com.example.app
+apns-push-type: alert
+apns-priority: 10
+apns-expiration: 1767225600
+apns-collapse-id: order-7
+
+{
+  "orderId": "7",
+  "screen": "order",
+  "aps": {
+    "alert": { "title": "طلبك وصل", "body": "Order #7 is at your door" },
+    "sound": "default",
+    "mutable-content": 1,
+    "badge": 1
+  },
+  "wasla_image": "https://example.com/order.png"
+}
+</code-block>
+
+<div class="callout warn"><p>[[<b>Keep `data` small and string-only.</b> FCM and APNs cap a message at about 4 KB. Send ids, not documents, and load the rest from your API when the app opens. Avoid keys that the providers reserve, such as names starting with `google.` or `gcm.`, `from`, and `aps`.||<b>اجعل `data` صغيرة ونصية فقط.</b> يحدّ FCM وAPNs حجم الرسالة بحوالي 4 كيلوبايت. أرسل المعرّفات وليس المستندات، وحمّل الباقي من الـ API عند فتح التطبيق. تجنب المفاتيح التي تحجزها الخدمات، مثل الأسماء التي تبدأ بـ `google.` أو `gcm.`، و`from`، و`aps`.]]</p></div>
+
+<h2>[[Overrides||التجاوزات (Overrides)]]</h2>
+<p>[[For anything Wasla does not model, add raw provider fields. `fcm` and `hms` are merged into the provider's `message` object; `apns.headers` and `apns.payload` are merged into the APNs headers and payload. The merge is shallow: a top-level key you set replaces the one Wasla built (for example, setting `android` in `fcm` replaces the whole `android` block).||لأي شيء لا تغطيه Wasla، أضف حقولًا خامًا للخدمة. يُدمج `fcm` و`hms` في كائن `message` الخاص بالخدمة، ويُدمج `apns.headers` و`apns.payload` في ترويسات APNs والـ payload. الدمج سطحي: أي مفتاح في المستوى الأعلى تضعه يستبدل المفتاح الذي بنته Wasla (مثلًا، وضع `android` داخل `fcm` يستبدل كتلة `android` كلها).]]</p>
+
+<code-tabs>
+<code-tab label="Node.js" lang="js">
+await wasla.send(device, {
+  title: "Live score",
+  body: "2 - 1",
+  overrides: {
+    fcm: { fcm_options: { analytics_label: "score" } },
+    hms: { android: { urgency: "HIGH", category: "SUBSCRIPTION" } },
+    apns: { headers: { "apns-push-type": "alert" }, payload: { "thread-id": "match-42" } },
+  },
+});
+</code-tab>
+<code-tab label="PHP" lang="php">
+$wasla->send($device, [
+    'title' => 'Live score',
+    'body' => '2 - 1',
+    'overrides' => [
+        'fcm' => ['fcm_options' => ['analytics_label' => 'score']],
+        'apns' => ['payload' => ['thread-id' => 'match-42']],
+    ],
+]);
+</code-tab>
+<code-tab label="Python" lang="python">
+await wasla.send(device, {
+    "title": "Live score",
+    "body": "2 - 1",
+    "overrides": {
+        "fcm": {"fcm_options": {"analytics_label": "score"}},
+        "apns": {"payload": {"thread-id": "match-42"}},
+    },
+})
+</code-tab>
+<code-tab label="Go" lang="go">
+w.Send(ctx, device, wasla.Message{
+    Title: "Live score",
+    Body:  "2 - 1",
+    Overrides: wasla.Overrides{
+        FCM:  map[string]any{"fcm_options": map[string]any{"analytics_label": "score"}},
+        APNs: wasla.APNsOverrides{Payload: map[string]any{"thread-id": "match-42"}},
+    },
+})
+</code-tab>
+</code-tabs>
+
+<p>[[See also: <a href="/docs/guides/silent-and-data/">Silent and data messages</a> and <a href="/docs/reference/results/">Send results and errors</a>.||انظر أيضًا: <a href="/docs/guides/silent-and-data/">الرسائل الصامتة ورسائل البيانات</a> و<a href="/docs/reference/results/">نتائج الإرسال والأخطاء</a>.]]</p>

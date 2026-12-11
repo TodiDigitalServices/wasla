@@ -1,0 +1,235 @@
+<p class="lead">[[Test pushes in three layers: from the provider's own console to check the app side, from a small script with your server SDK to check credentials and routing, and with a fake HTTP layer in your unit tests so CI never touches the network.||اختبر الإشعارات على ثلاث مراحل: من لوحة الخدمة نفسها للتأكد من جانب التطبيق، ومن سكريبت صغير بمكتبة السيرفر للتأكد من المفاتيح والتوجيه، ومع طبقة HTTP وهمية في اختبارات الوحدة حتى لا تتصل بيئة CI بالشبكة أبدًا.]]</p>
+
+<h2>[[Get a registration to test with||احصل على تسجيل للاختبار]]</h2>
+<p>[[Log the registration in a debug build and save it as `device.json`. The scripts below read it.||اطبع التسجيل في نسخة التطوير واحفظه في ملف `device.json`. السكريبتات التالية تقرأ منه.]]</p>
+<code-tabs>
+<code-tab label="Flutter" lang="dart">
+final reg = await Wasla.init();
+debugPrint(jsonEncode(reg?.toJson()));   // import 'dart:convert';
+</code-tab>
+<code-tab label="Android" lang="kotlin">
+Log.d("push", Wasla.init(this)?.toJson() ?: "no push channel")
+</code-tab>
+<code-tab label="iOS / macOS" lang="swift">
+print(try await Wasla.shared.register().toJSON())
+</code-tab>
+</code-tabs>
+<code-block lang="json" title="device.json">
+{ "provider": "apns", "token": "80f1c2…", "env": "sandbox" }
+</code-block>
+
+<h2>[[Send a test from your server SDK||أرسل اختبارًا من مكتبة السيرفر]]</h2>
+<p>[[Each script loads the credentials, sends one message to the device in `device.json` and prints the result. A failure prints the provider's error code; see <a href="/docs/reference/results/">Send results and errors</a>.||كل سكريبت يحمّل المفاتيح، ويرسل رسالة واحدة إلى الجهاز الموجود في `device.json`، ويطبع النتيجة. عند الفشل يطبع رمز الخطأ من الخدمة؛ راجع <a href="/docs/reference/results/">نتائج الإرسال والأخطاء</a>.]]</p>
+
+<code-tabs>
+<code-tab label="Node.js" lang="js">
+// send-test.mjs  →  node send-test.mjs
+import { readFileSync } from "node:fs";
+import { Wasla } from "@todiai/wasla";
+
+const device = JSON.parse(readFileSync("device.json", "utf8"));
+const wasla = new Wasla({
+  fcm: { serviceAccount: "./firebase-service-account.json" },
+  hms: { appId: process.env.HMS_APP_ID, appSecret: process.env.HMS_APP_SECRET },
+  apns: { key: "./AuthKey_ABC123DEFG.p8", keyId: "ABC123DEFG", teamId: "TEAM123456", bundleId: "com.example.app" },
+});
+
+console.log(await wasla.send(device, { title: "Test from Node", body: "It arrived ✓", data: { screen: "home" } }));
+await wasla.close();
+</code-tab>
+<code-tab label="PHP" lang="php">
+<?php
+// send-test.php  →  php send-test.php
+require __DIR__ . '/vendor/autoload.php';
+
+use Todi\Wasla\Wasla;
+use Todi\Wasla\Provider\{FcmProvider, HmsProvider, ApnsProvider};
+
+$device = json_decode(file_get_contents('device.json'), true);
+$wasla = new Wasla(
+    fcm: new FcmProvider(__DIR__ . '/firebase-service-account.json'),
+    hms: new HmsProvider(getenv('HMS_APP_ID'), getenv('HMS_APP_SECRET')),
+    apns: new ApnsProvider(__DIR__ . '/AuthKey_ABC123DEFG.p8', 'ABC123DEFG', 'TEAM123456', 'com.example.app'),
+);
+
+var_dump($wasla->send($device, ['title' => 'Test from PHP', 'body' => 'It arrived ✓']));
+</code-tab>
+<code-tab label="Python" lang="python">
+# send_test.py  →  python send_test.py
+import asyncio, json, os
+from wasla import Wasla, FcmProvider, HmsProvider, ApnsProvider
+
+device = json.load(open("device.json"))
+wasla = Wasla(
+    fcm=FcmProvider(service_account="firebase-service-account.json"),
+    hms=HmsProvider(os.environ["HMS_APP_ID"], os.environ["HMS_APP_SECRET"]),
+    apns=ApnsProvider(key="AuthKey_ABC123DEFG.p8", key_id="ABC123DEFG",
+                      team_id="TEAM123456", bundle_id="com.example.app"),
+)
+
+async def main():
+    async with wasla:
+        print(await wasla.send(device, {"title": "Test from Python", "body": "It arrived ✓"}))
+
+asyncio.run(main())
+# Or, without asyncio:  print(wasla.send_sync(device, {"title": "Hi"})); wasla.close_sync()
+</code-tab>
+<code-tab label="Go" lang="go">
+// main.go  →  go run .
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"log"
+	"os"
+
+	wasla "github.com/TodiDigitalServices/wasla/server-go"
+)
+
+func main() {
+	raw, err := os.ReadFile("device.json")
+	if err != nil {
+		log.Fatal(err)
+	}
+	var device wasla.Device
+	if err := json.Unmarshal(raw, &device); err != nil {
+		log.Fatal(err)
+	}
+	fcm, err := wasla.FCMFromFile("firebase-service-account.json")
+	if err != nil {
+		log.Fatal(err)
+	}
+	apns, err := wasla.APNsFromFile("AuthKey_ABC123DEFG.p8", "ABC123DEFG", "TEAM123456", "com.example.app")
+	if err != nil {
+		log.Fatal(err)
+	}
+	w, err := wasla.New(wasla.Config{
+		FCM:  fcm,
+		HMS:  wasla.NewHMS(os.Getenv("HMS_APP_ID"), os.Getenv("HMS_APP_SECRET")),
+		APNs: apns,
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer w.Close()
+
+	r := w.Send(context.Background(), device, wasla.Message{Title: "Test from Go", Body: "It arrived ✓"})
+	fmt.Printf("%+v\n", r)
+}
+</code-tab>
+</code-tabs>
+
+<div class="callout warn"><p>[[<b>Keep credentials out of git.</b> Service account files, `.p8` keys and app secrets are secrets. Read them from a path outside the repository or from environment variables.||<b>لا تضع المفاتيح في git.</b> ملفات حساب الخدمة ومفاتيح `.p8` وأسرار التطبيقات كلها بيانات سرية. اقرأها من مسار خارج المستودع أو من متغيرات البيئة.]]</p></div>
+
+<h2>[[iOS Simulator||محاكي iOS]]</h2>
+<p>[[The iOS Simulator can receive pushes without APNs. Save a payload with a `Simulator Target Bundle` key and push it with `simctl`:||يمكن لمحاكي iOS استقبال الإشعارات بدون APNs. احفظ حمولة تحتوي على المفتاح `Simulator Target Bundle` وأرسلها باستخدام `simctl`:]]</p>
+
+<code-block lang="json" title="payload.apns">
+{
+  "Simulator Target Bundle": "com.example.app",
+  "aps": {
+    "alert": { "title": "Your order arrived", "body": "Tap to rate the delivery" },
+    "sound": "default"
+  },
+  "screen": "order",
+  "orderId": "7"
+}
+</code-block>
+
+<code-block lang="bash" title="Terminal">
+xcrun simctl push booted com.example.app payload.apns
+</code-block>
+
+<ul>
+  <li>[[You can also drag the `.apns` file onto the Simulator window.||يمكنك أيضًا سحب ملف `.apns` وإفلاته على نافذة المحاكي.]]</li>
+  <li>[[Keys next to `aps` arrive in `message.data`, so this tests your tap handling too. See <a href="/docs/guides/deep-links/">Deep links and taps</a>.||المفاتيح الموجودة بجوار `aps` تصل في `message.data`، لذلك هذا يختبر التعامل مع الضغط أيضًا. راجع <a href="/docs/guides/deep-links/">الروابط العميقة والضغط</a>.]]</li>
+  <li>[[Simulators on Apple silicon Macs also get real APNs tokens. Those are always sandbox tokens, and Wasla reports `env: "sandbox"` for them.||المحاكيات على أجهزة Mac بمعالجات Apple silicon تحصل أيضًا على توكنات APNs حقيقية. وهي دائمًا توكنات sandbox، وتحدد Wasla لها `env: "sandbox"`.]]</li>
+</ul>
+
+<h2>[[Android devices||أجهزة أندرويد]]</h2>
+<ul>
+  <li>[[Test on a real device or an emulator image with Google Play. Watch the logs with `adb logcat`; Wasla's errors start with `wasla:`.||اختبر على جهاز حقيقي أو محاكي يحتوي على Google Play. تابع السجلات باستخدام `adb logcat`؛ رسائل أخطاء Wasla تبدأ بـ `wasla:`.]]</li>
+  <li>[[On Android 13 and newer, grant the notification permission first, or notifications are hidden.||على أندرويد 13 وما بعده، امنح صلاحية الإشعارات أولًا، وإلا ستكون الإشعارات مخفية.]]</li>
+  <li>[[Test with the app in the foreground, in the background, and swiped away: each path is different.||اختبر والتطبيق في المقدمة، وفي الخلفية، وبعد إغلاقه بالسحب: لكل حالة مسار مختلف.]]</li>
+</ul>
+<code-block lang="bash" title="Terminal">
+adb logcat | grep -i -E "wasla|firebase|push"
+</code-block>
+
+<h2>[[Provider consoles||لوحات الخدمات]]</h2>
+<ul>
+  <li>[[<b>Firebase:</b> Messaging → New campaign → Firebase Notification messages → Send test message, and paste the FCM token.||<b>Firebase:</b> ‏Messaging ← New campaign ← Firebase Notification messages ← Send test message، والصق توكن FCM.]]</li>
+  <li>[[<b>Huawei:</b> AppGallery Connect → your project → Push Kit → Add notification, choose "Device token" and paste the HMS token.||<b>هواوي:</b> ‏AppGallery Connect ← مشروعك ← Push Kit ← Add notification، اختر "Device token" والصق توكن HMS.]]</li>
+  <li>[[<b>Apple:</b> the Push Notifications Console at developer.apple.com sends to a device token in either environment.||<b>أبل:</b> لوحة Push Notifications Console في developer.apple.com ترسل إلى توكن جهاز في أي من البيئتين.]]</li>
+</ul>
+<p>[[If the console works but your server does not, the app is fine: look at your credentials and the `env` you send.||إذا نجح الإرسال من اللوحة وفشل من سيرفرك، فالتطبيق سليم: راجع مفاتيحك وقيمة `env` التي ترسلها.]]</p>
+
+<h2>[[Unit tests without the network||اختبارات الوحدة بدون شبكة]]</h2>
+<p>[[Every server SDK lets you replace its HTTP layer, so you can assert on the exact request and fake any response.||كل مكتبات السيرفر تتيح استبدال طبقة HTTP، لتتحقق من الطلب بالضبط وتزيّف أي استجابة.]]</p>
+
+<code-tabs>
+<code-tab label="Node.js" lang="js">
+import { Wasla, FcmProvider } from "@todiai/wasla";
+
+// FcmOptions and HmsOptions take `fetch`; ApnsOptions takes `transport`.
+const fetch = async (url, init) => ({
+  status: url.includes("oauth2") ? 200 : 404,
+  text: async () => url.includes("oauth2")
+    ? JSON.stringify({ access_token: "t", expires_in: 3600 })
+    : JSON.stringify({ error: { status: "NOT_FOUND", details: [{ errorCode: "UNREGISTERED" }] } }),
+});
+const wasla = new Wasla({ providers: [new FcmProvider({ serviceAccount, fetch })] });
+const r = await wasla.send({ provider: "fcm", token: "old" }, { title: "x" });
+// r.invalidToken === true
+</code-tab>
+<code-tab label="PHP" lang="php">
+use Todi\Wasla\Http\{HttpClient, HttpResponse};
+
+final class FakeHttp implements HttpClient
+{
+    public array $calls = [];
+    public function post(string $url, array $headers, string $body, bool $http2 = false): HttpResponse
+    {
+        $this->calls[] = [$url, $headers, $body];
+        return str_contains($url, 'oauth')
+            ? new HttpResponse(200, '{"access_token":"t","expires_in":3600}')
+            : new HttpResponse(200, '{"name":"projects/p/messages/1"}');
+    }
+}
+
+$wasla = new Wasla(fcm: new FcmProvider($serviceAccount, new FakeHttp()));
+</code-tab>
+<code-tab label="Python" lang="python">
+import httpx
+from wasla import Wasla, FcmProvider
+
+def handler(request: httpx.Request) -> httpx.Response:
+    if "oauth2" in str(request.url):
+        return httpx.Response(200, json={"access_token": "t", "expires_in": 3600})
+    return httpx.Response(200, json={"name": "projects/p/messages/1"})
+
+fcm = FcmProvider(service_account=account, transport=httpx.MockTransport(handler))
+wasla = Wasla(fcm=fcm)
+</code-tab>
+<code-tab label="Go" lang="go">
+srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	if strings.Contains(r.URL.Path, "token") {
+		fmt.Fprint(w, `{"access_token":"t","expires_in":3600}`)
+		return
+	}
+	fmt.Fprint(w, `{"name":"projects/p/messages/1"}`)
+}))
+defer srv.Close()
+
+fcm := wasla.NewFCMFromServiceAccount(wasla.ServiceAccount{
+	ProjectID: "p", ClientEmail: "x@p.iam.gserviceaccount.com", PrivateKey: pem,
+	TokenURI: srv.URL + "/token",
+})
+fcm.BaseURL = srv.URL // HMSProvider has TokenURL/APIBase, APNsProvider has ProductionHost/SandboxHost
+w, _ := wasla.New(wasla.Config{FCM: fcm, HTTPClient: srv.Client()})
+</code-tab>
+</code-tabs>
+
+<div class="callout tip"><p>[[<b>Custom providers.</b> Every SDK also accepts your own provider object (Node `providers`, PHP extra constructor arguments, Python `providers=`, Go `Config.Providers`), which is the simplest fake when you only test your own code around `send`.||<b>خدمات مخصصة.</b> كل مكتبة تقبل أيضًا كائن خدمة من صنعك (‏`providers` في Node، ووسائط إضافية للمُنشئ في PHP، و`providers=` في Python، و`Config.Providers` في Go)، وهذا أبسط بديل وهمي عندما تختبر الكود الخاص بك حول `send` فقط.]]</p></div>

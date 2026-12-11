@@ -1,0 +1,97 @@
+<p class="lead">[[On iPhone, iPad and Mac, Wasla registers with the Apple Push Notification service (APNs) directly, without Firebase. The app needs the Push Notifications capability; your server needs an APNs authentication key (`.p8`), its Key ID, your Team ID and the app's bundle id.||على iPhone وiPad وMac تسجّل Wasla مع خدمة Apple Push Notification service (APNs) مباشرة، بدون Firebase. يحتاج التطبيق إلى خاصية Push Notifications، ويحتاج سيرفرك إلى مفتاح مصادقة APNs بصيغة `.p8` ومعرّفه Key ID ومعرّف فريقك Team ID والـ bundle id الخاص بالتطبيق.]]</p>
+
+<h2>[[Turn on push in Xcode||تفعيل الإشعارات في Xcode]]</h2>
+<ol class="steps">
+  <li>[[Open the project in Xcode (Flutter: `ios/Runner.xcworkspace` or `macos/Runner.xcworkspace`), select the app target, then <b>Signing &amp; Capabilities</b>. Pick your team so Xcode can manage the provisioning profile.||افتح المشروع في Xcode (في Flutter: `ios/Runner.xcworkspace` أو `macos/Runner.xcworkspace`)، واختر target التطبيق ثم <b>Signing &amp; Capabilities</b>. اختر فريقك (team) ليدير Xcode ملف التوقيع (provisioning profile).]]</li>
+  <li>[[Click <b>+ Capability</b> and add <b>Push Notifications</b>.||اضغط <b>+ Capability</b> وأضف <b>Push Notifications</b>.]]</li>
+  <li>[[On iOS, also add <b>Background Modes</b> and tick <b>Remote notifications</b>. This is needed for silent (data-only) pushes; visible notifications work without it.||على iOS أضف أيضًا <b>Background Modes</b> وفعّل <b>Remote notifications</b>. هذا مطلوب للإشعارات الصامتة (بيانات فقط)، أما الإشعارات المرئية فتعمل بدونه.]]</li>
+</ol>
+<p>[[Without the capability, registration fails: APNs never returns a token and Wasla reports an error (on macOS, that the app has no push entitlement; on iOS, a timeout after 30 seconds).||بدون هذه الخاصية يفشل التسجيل: لا ترجع APNs أي توكن وتُبلغ Wasla عن خطأ (على macOS بأن التطبيق ليس لديه صلاحية الإشعارات، وعلى iOS بانتهاء المهلة بعد 30 ثانية).]]</p>
+
+<h2>[[Create an APNs key||إنشاء مفتاح APNs]]</h2>
+<ol class="steps">
+  <li>[[Go to <a href="https://developer.apple.com/account/resources/authkeys/list">Certificates, Identifiers &amp; Profiles &gt; Keys</a> on developer.apple.com and click <b>+</b>.||اذهب إلى <a href="https://developer.apple.com/account/resources/authkeys/list">Certificates, Identifiers &amp; Profiles &gt; Keys</a> على developer.apple.com واضغط <b>+</b>.]]</li>
+  <li>[[Name the key, tick <b>Apple Push Notifications service (APNs)</b>, then <b>Continue</b> and <b>Register</b>.||اكتب اسمًا للمفتاح، وفعّل <b>Apple Push Notifications service (APNs)</b>، ثم <b>Continue</b> و<b>Register</b>.]]</li>
+  <li>[[Download the file `AuthKey_XXXXXXXXXX.p8`. <b>Apple lets you download it only once</b>; keep a safe copy.||نزّل الملف `AuthKey_XXXXXXXXXX.p8`. <b>أبل تسمح بتنزيله مرة واحدة فقط</b>، فاحتفظ بنسخة في مكان آمن.]]</li>
+  <li>[[Note the <b>Key ID</b>: the 10 characters shown with the key, also in the file name.||سجّل <b>Key ID</b>: وهو 10 حروف تظهر بجانب المفتاح، وموجود أيضًا في اسم الملف.]]</li>
+  <li>[[Note your <b>Team ID</b>: 10 characters, shown under <b>Membership details</b> and at the top right of the developer portal.||سجّل <b>Team ID</b> الخاص بك: 10 حروف، تجده في <b>Membership details</b> وأعلى يمين بوابة المطوّرين.]]</li>
+  <li>[[Note the app's <b>bundle id</b> (for example `com.example.app`). Wasla sends it as the `apns-topic` header.||سجّل <b>bundle id</b> الخاص بالتطبيق (مثل `com.example.app`). ترسله Wasla في الترويسة `apns-topic`.]]</li>
+</ol>
+
+<div class="callout tip"><p>[[<b>One key is enough.</b> A `.p8` key works for every app of your team and for both the sandbox and production environments, and it does not expire. You only revoke it if it leaks.||<b>مفتاح واحد يكفي.</b> مفتاح `.p8` يعمل مع كل تطبيقات فريقك ومع بيئتي sandbox وproduction معًا، ولا تنتهي صلاحيته. لا تلغيه إلا إذا تسرّب.]]</p></div>
+
+<div class="callout danger"><p>[[Treat the `.p8` file like a password. Never commit it (the Wasla repository ignores `*.p8`) and never ship it in the app.||تعامل مع ملف `.p8` ككلمة مرور. لا تضعه في git أبدًا (مستودع Wasla يتجاهل `*.p8`) ولا ترفقه داخل التطبيق.]]</p></div>
+
+<h2>[[Sandbox and production||بيئتا sandbox وproduction]]</h2>
+<p>[[APNs has two environments, and a device token only works in the one that issued it:||لدى APNs بيئتان، والتوكن يعمل فقط في البيئة التي أصدرته:]]</p>
+<div class="tablewrap"><table>
+  <thead><tr><th>[[Environment||البيئة]]</th><th>[[Host||العنوان]]</th><th>[[Which builds||أي نسخ]]</th></tr></thead>
+  <tbody>
+    <tr><td>`sandbox`</td><td>`api.sandbox.push.apple.com`</td><td>[[Development-signed builds run from Xcode, and the Simulator||نسخ التطوير الموقّعة للتطوير والتي تعمل من Xcode، والمحاكي]]</td></tr>
+    <tr><td>`production`</td><td>`api.push.apple.com`</td><td>[[TestFlight, App Store, Ad Hoc and (on Mac) Developer ID builds||نسخ TestFlight وApp Store وAd Hoc و(على Mac) Developer ID]]</td></tr>
+  </tbody>
+</table></div>
+<p>[[You do not have to track this yourself. The Wasla clients read the `aps-environment` entitlement from the app's embedded provisioning profile and report `env: "sandbox"` or `env: "production"` with the token. A build without an embedded profile (App Store, TestFlight) is production; the Simulator is always sandbox. Store `env` with the token and the server SDKs pick the right host per device.||لا تحتاج متابعة ذلك بنفسك. تقرأ مكتبات Wasla قيمة `aps-environment` من ملف التوقيع المضمّن في التطبيق، وترسل `env: "sandbox"` أو `env: "production"` مع التوكن. النسخة التي لا تحتوي ملف توقيع مضمّن (App Store وTestFlight) تعتبر production، والمحاكي دائمًا sandbox. خزّن `env` مع التوكن، وستختار مكتبات السيرفر العنوان الصحيح لكل جهاز.]]</p>
+
+<div class="callout warn"><p>[[<b>BadDeviceToken</b> almost always means a sandbox token was sent to production, or the reverse: usually because `env` was not stored. Wasla reports the error but does not mark the token invalid, because the token itself is fine in the other environment.||الخطأ <b>BadDeviceToken</b> يعني غالبًا أن توكن sandbox أُرسل إلى production أو العكس، وعادة لأن `env` لم يُخزّن. تُبلغ Wasla عن الخطأ لكنها لا تعتبر التوكن ميتًا، لأن التوكن نفسه سليم في البيئة الأخرى.]]</p></div>
+
+<h2>[[Give the key to the server SDK||تمرير المفتاح إلى مكتبة السيرفر]]</h2>
+<p>[[Every SDK takes the key as a file path or as the PEM text of the `.p8` file, plus the Key ID, Team ID and bundle id. The default environment, used only for devices that do not send `env`, is production.||تأخذ كل المكتبات المفتاح كمسار ملف أو كنص PEM من ملف `.p8`، بالإضافة إلى Key ID وTeam ID والـ bundle id. البيئة الافتراضية، التي تُستخدم فقط مع الأجهزة التي لا ترسل `env`، هي production.]]</p>
+
+<code-tabs>
+<code-tab label="Node.js" lang="js">
+const wasla = new Wasla({
+  apns: {
+    key: "./AuthKey_ABC123DEFG.p8", // path or PEM contents
+    keyId: "ABC123DEFG",
+    teamId: "TEAM123456",
+    bundleId: "com.example.app",
+    production: true, // default for devices without env; false = sandbox
+  },
+});
+</code-tab>
+<code-tab label="PHP" lang="php">
+use Todi\Wasla\Provider\ApnsProvider;
+
+$wasla = new Wasla(apns: new ApnsProvider(
+    '/secure/AuthKey_ABC123DEFG.p8', // path or PEM contents
+    'ABC123DEFG',                    // Key ID
+    'TEAM123456',                    // Team ID
+    'com.example.app',               // bundle id
+    production: true,                // default for devices without env
+));
+</code-tab>
+<code-tab label="Python" lang="python">
+from wasla import Wasla, ApnsProvider
+
+wasla = Wasla(apns=ApnsProvider(
+    key="/secure/AuthKey_ABC123DEFG.p8",  # path or PEM contents
+    key_id="ABC123DEFG",
+    team_id="TEAM123456",
+    bundle_id="com.example.app",
+    production=True,                      # default for devices without env
+))
+</code-tab>
+<code-tab label="Go" lang="go">
+apns, err := wasla.APNsFromFile("/secure/AuthKey_ABC123DEFG.p8", "ABC123DEFG", "TEAM123456", "com.example.app")
+// or: apns := wasla.NewAPNs(p8PEMBytes, "ABC123DEFG", "TEAM123456", "com.example.app")
+apns.Sandbox = false // true sends devices without Env to the sandbox
+
+w, err := wasla.New(wasla.Config{APNs: apns})
+</code-tab>
+</code-tabs>
+
+<p>[[The SDK signs a short JWT with the key (ES256) and reuses it for 50 minutes, as Apple asks. If APNs answers `ExpiredProviderToken`, the SDK drops the cached JWT and signs a new one on the next send. Node.js, Python and Go keep one HTTP/2 connection per environment open between sends; close it on shutdown (`wasla.close()`, `await wasla.close()`, `w.Close()`).||توقّع المكتبة توكن JWT قصيرًا بالمفتاح (ES256) وتعيد استخدامه لمدة 50 دقيقة كما تطلب أبل. وإذا ردّت APNs بالخطأ `ExpiredProviderToken` تحذف المكتبة الـ JWT المحفوظ وتوقّع واحدًا جديدًا في الإرسال التالي. مكتبات Node.js وPython وGo تُبقي اتصال HTTP/2 واحدًا مفتوحًا لكل بيئة بين عمليات الإرسال؛ أغلقه عند إيقاف الخدمة (`wasla.close()` أو `await wasla.close()` أو `w.Close()`).]]</p>
+
+<h2>[[Troubleshooting||حل المشكلات]]</h2>
+<div class="tablewrap"><table>
+  <thead><tr><th>[[Reason from APNs||السبب من APNs]]</th><th>[[What to check||ما الذي تتحقق منه]]</th></tr></thead>
+  <tbody>
+    <tr><td>`BadDeviceToken`</td><td>[[Environment mismatch: store and send the device's `env`.||عدم تطابق البيئة: خزّن `env` الخاص بالجهاز وأرسله.]]</td></tr>
+    <tr><td>`DeviceTokenNotForTopic`, `BadTopic`</td><td>[[The bundle id on the server is not the app that produced the token.||الـ bundle id على السيرفر ليس هو التطبيق الذي أصدر التوكن.]]</td></tr>
+    <tr><td>`InvalidProviderToken`</td><td>[[Key ID, Team ID or key do not match, or the key was revoked.||Key ID أو Team ID أو المفتاح غير متطابقين، أو أن المفتاح أُلغي.]]</td></tr>
+    <tr><td>`TopicDisallowed`</td><td>[[The key's team does not own this bundle id.||فريق المفتاح لا يملك هذا الـ bundle id.]]</td></tr>
+    <tr><td>`Unregistered` (410)</td><td>[[The app was removed or the token is gone: delete the device.||حُذف التطبيق أو انتهى التوكن: احذف الجهاز.]]</td></tr>
+  </tbody>
+</table></div>
+<p>[[All codes are listed in <a href="/docs/reference/results/">Send results and errors</a>. To try pushes without a device, see <a href="/docs/guides/testing/">Testing pushes</a>.||كل الأكواد موجودة في <a href="/docs/reference/results/">نتائج الإرسال والأخطاء</a>. ولتجربة الإشعارات بدون جهاز حقيقي راجع <a href="/docs/guides/testing/">اختبار الإشعارات</a>.]]</p>

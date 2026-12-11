@@ -1,0 +1,254 @@
+<p class="lead">[[The Go SDK sends one push message to Firebase Cloud Messaging, Huawei Push Kit or Apple APNs, based on the device the app registered. It uses the standard library only, is safe for concurrent use, and never returns a Go error for delivery problems.||مكتبة Go ترسل الإشعار إلى Firebase Cloud Messaging أو Huawei Push Kit أو Apple APNs حسب الجهاز الذي سجّله التطبيق. تستخدم المكتبة القياسية فقط، وآمنة للاستخدام المتوازي، ولا ترجع خطأ Go عند فشل التوصيل.]]</p>
+
+<h2>[[Requirements||المتطلبات]]</h2>
+<ul>
+  <li>[[Go 1.22 or newer. No third-party modules: `net/http` speaks HTTP/2 to APNs.||Go 1.22 أو أحدث. بدون مكتبات خارجية: `net/http` يتعامل مع HTTP/2 لـ APNs.]]</li>
+  <li>[[Credentials for the providers you use: <a href="/docs/setup/firebase/">Firebase</a>, <a href="/docs/setup/huawei/">Huawei</a>, <a href="/docs/setup/apple/">Apple</a>.||مفاتيح الخدمات التي تستخدمها: <a href="/docs/setup/firebase/">Firebase</a> و<a href="/docs/setup/huawei/">هواوي</a> و<a href="/docs/setup/apple/">أبل</a>.]]</li>
+</ul>
+
+<h2>[[Install||التثبيت]]</h2>
+<install>go get github.com/TodiDigitalServices/wasla/server-go</install>
+<p>[[The module lives in the `server-go/` folder of the repository, so its versions are tagged `server-go/vX.Y.Z` (for example `server-go/v0.1.0`). `go get github.com/TodiDigitalServices/wasla/server-go@v0.1.0` resolves those tags. Import it with the name `wasla`:||الـ module موجود في مجلد `server-go/` داخل المستودع، لذلك إصداراته موسومة بالشكل `server-go/vX.Y.Z` (مثل `server-go/v0.1.0`). الأمر `go get github.com/TodiDigitalServices/wasla/server-go@v0.1.0` يتعرف على هذه الوسوم. استورده باسم `wasla`:]]</p>
+<code-block lang="go">
+import wasla "github.com/TodiDigitalServices/wasla/server-go"
+</code-block>
+
+<h2>[[Configure the providers||إعداد الخدمات]]</h2>
+<code-block lang="go" title="push.go">
+// Firebase: Project settings > Service accounts > Generate new private key
+fcm, err := wasla.FCMFromFile("/secure/firebase-service-account.json")
+if err != nil {
+    log.Fatal(err)
+}
+// Apple: Certificates, Identifiers & Profiles > Keys (.p8)
+apns, err := wasla.APNsFromFile("/secure/AuthKey_ABC123DEFG.p8", "ABC123DEFG", "TEAMID1234", "com.example.app")
+if err != nil {
+    log.Fatal(err)
+}
+
+w, err := wasla.New(wasla.Config{
+    FCM: fcm,
+    // Huawei: AppGallery Connect > Project settings > App information
+    HMS:  wasla.NewHMS(os.Getenv("HMS_APP_ID"), os.Getenv("HMS_APP_SECRET")),
+    APNs: apns,
+})
+if err != nil {
+    log.Fatal(err) // no provider configured, or credentials that do not parse
+}
+defer w.Close()
+</code-block>
+
+<h3>[[Constructors||الـ Constructors]]</h3>
+<div class="tablewrap"><table>
+  <thead><tr><th>[[Function||الدالة]]</th><th>[[Meaning||المعنى]]</th></tr></thead>
+  <tbody>
+    <tr><td>`FCMFromFile(path string) (*FCMProvider, error)`</td><td>[[Reads a service account JSON file.||يقرأ ملف JSON لحساب الخدمة.]]</td></tr>
+    <tr><td>`NewFCM(serviceAccountJSON []byte) *FCMProvider`</td><td>[[From the file contents, for example an environment variable. A parse error is reported by `wasla.New`.||من محتوى الملف، مثل متغير بيئة. خطأ القراءة يظهر عند `wasla.New`.]]</td></tr>
+    <tr><td>`NewFCMFromServiceAccount(account ServiceAccount) *FCMProvider`</td><td>[[From a parsed `ServiceAccount{ProjectID, ClientEmail, PrivateKey, TokenURI}`.||من `ServiceAccount{ProjectID, ClientEmail, PrivateKey, TokenURI}` بعد قراءته.]]</td></tr>
+    <tr><td>`NewHMS(appID, appSecret string) *HMSProvider`</td><td>[[AppGallery Connect app id and app secret.||معرّف التطبيق وسر التطبيق من AppGallery Connect.]]</td></tr>
+    <tr><td>`APNsFromFile(p8Path, keyID, teamID, bundleID string) (*APNsProvider, error)`</td><td>[[Reads a `.p8` key file.||يقرأ ملف مفتاح `.p8`.]]</td></tr>
+    <tr><td>`NewAPNs(p8PEM []byte, keyID, teamID, bundleID string) *APNsProvider`</td><td>[[From the PEM contents of the key. A parse error is reported by `wasla.New`.||من محتوى المفتاح بصيغة PEM. خطأ القراءة يظهر عند `wasla.New`.]]</td></tr>
+  </tbody>
+</table></div>
+
+<h3>[[Config and provider fields||حقول Config والخدمات]]</h3>
+<code-block lang="go">
+type Config struct {
+    FCM  *FCMProvider
+    HMS  *HMSProvider
+    APNs *APNsProvider
+    Providers   []PushProvider // custom providers; one with the same name replaces a built-in one
+    HTTPClient  *http.Client   // used by every built-in provider that has no HTTPClient of its own
+    Concurrency int            // how many requests SendMany runs at once. Default 50
+}
+
+// Exported fields you can set on the providers before calling wasla.New:
+fcm.HTTPClient  // *http.Client
+fcm.BaseURL     // overrides https://fcm.googleapis.com
+hms.HTTPClient
+hms.TokenURL    // overrides the OAuth token URL
+hms.APIBase     // overrides https://push-api.cloud.huawei.com, e.g. a regional endpoint
+apns.HTTPClient // must speak HTTP/2 (net/http does over TLS)
+apns.Sandbox    // sandbox is the default for devices with no Env
+apns.ProductionHost, apns.SandboxHost // override the APNs hosts (tests, proxies)
+</code-block>
+
+<h2>[[Receive the device from the app||استقبال الجهاز من التطبيق]]</h2>
+<p>[[`wasla.Device` has JSON tags that match what the app sends, so you can decode the request body straight into it.||النوع `wasla.Device` له JSON tags مطابقة لما يرسله التطبيق، فيمكنك فك جسم الطلب مباشرة إليه.]]</p>
+<code-block lang="go">
+type Device struct {
+    Provider ProviderName `json:"provider"` // "fcm", "hms" or "apns"
+    Token    string       `json:"token"`
+    Env      string       `json:"env,omitempty"` // APNs only: "sandbox" or "production"
+}
+</code-block>
+<code-block lang="go" title="handlers.go">
+func saveDevice(w http.ResponseWriter, r *http.Request) {
+    var d wasla.Device
+    if err := json.NewDecoder(r.Body).Decode(&d); err != nil || d.Token == "" {
+        http.Error(w, "bad registration", http.StatusBadRequest)
+        return
+    }
+    switch d.Provider {
+    case wasla.ProviderFCM, wasla.ProviderHMS, wasla.ProviderAPNs:
+    default:
+        http.Error(w, "unknown provider", http.StatusBadRequest)
+        return
+    }
+    if err := store.UpsertDevice(r.Context(), userID(r), d); err != nil {
+        http.Error(w, err.Error(), http.StatusInternalServerError)
+        return
+    }
+    w.WriteHeader(http.StatusNoContent)
+}
+</code-block>
+
+<h2>[[Send to one device||الإرسال إلى جهاز واحد]]</h2>
+<code-block lang="go">
+r := w.Send(ctx, device, wasla.Message{
+    Title: "طلبك وصل",
+    Body:  "Order #7 is at your door",
+    Data:  map[string]string{"orderId": "7", "screen": "order"},
+})
+switch {
+case r.OK:
+    log.Println("sent", r.ID)
+case r.InvalidToken:
+    store.DeleteDevice(ctx, r.Token)
+default:
+    log.Println(r.Provider, r.Error, r.Detail)
+}
+</code-block>
+<p>[[`Send` never returns a Go error: delivery problems, a provider that is not configured and even a panicking custom provider are reported in the `Result`.||الدالة `Send` لا ترجع خطأ Go: مشاكل التوصيل والخدمة غير المُعدّة وحتى الخدمة المخصصة التي تنهار، كلها تظهر في `Result`.]]</p>
+<code-block lang="go">
+type Result struct {
+    Provider     ProviderName `json:"provider"`
+    Token        string       `json:"token"`
+    OK           bool         `json:"ok"`
+    ID           string       `json:"id,omitempty"`     // provider message id
+    Status       int          `json:"status,omitempty"` // HTTP status, when there was one
+    Error        string       `json:"error,omitempty"`  // provider error code or reason
+    Detail       string       `json:"detail,omitempty"`
+    InvalidToken bool         `json:"invalidToken"`     // delete this device
+}
+</code-block>
+
+<h2>[[Send to many devices||الإرسال إلى أجهزة كثيرة]]</h2>
+<p>[[`SendMany` runs `Config.Concurrency` sends at once (default 50) and keeps the order of `devices`.||الدالة `SendMany` تشغّل عدد `Config.Concurrency` من عمليات الإرسال في نفس الوقت (الافتراضي 50) وتحافظ على ترتيب `devices`.]]</p>
+<code-block lang="go">
+results := w.SendMany(ctx, devices, wasla.Message{Title: "Flash sale", Body: "50% off today"})
+for _, token := range wasla.InvalidTokens(results) {
+    store.DeleteDevice(ctx, token)
+}
+</code-block>
+
+<h2>[[Message fields||حقول الرسالة]]</h2>
+<code-block lang="go">
+badge := 3
+msg := wasla.Message{
+    Title:       "New message",
+    Body:        "Sara: are you coming?",
+    Data:        map[string]string{"chatId": "42"},
+    Image:       "https://example.com/photo.jpg",
+    Sound:       "default",
+    Badge:       &badge,            // or wasla.Int(0) to clear the badge
+    Priority:    wasla.PriorityHigh, // or wasla.PriorityNormal
+    TTL:         10 * time.Minute,  // whole seconds; zero keeps the provider default
+    CollapseKey: "chat-42",
+    ChannelID:   "messages",        // Android notification channel
+    Overrides: wasla.Overrides{
+        APNs: wasla.APNsOverrides{Headers: map[string]string{"apns-push-type": "alert"}},
+    },
+}
+</code-block>
+<p>[[`Badge` is a `*int` so that `0` (clear the badge) differs from "not set": use the `wasla.Int` helper. Set `Silent: true` for a data-only message. `Overrides` has `FCM` and `HMS` (`map[string]any`) and `APNs` (`Headers`, `Payload`). See the <a href="/docs/reference/message/">message reference</a>.||الحقل `Badge` من النوع `*int` حتى يختلف `0` (مسح الشارة) عن "غير محدد"، واستخدم الدالة المساعدة `wasla.Int`. اضبط `Silent: true` لرسالة بيانات فقط. يحتوي `Overrides` على `FCM` و`HMS` (`map[string]any`) و`APNs` (`Headers` و`Payload`). راجع <a href="/docs/reference/message/">مرجع الرسالة</a>.]]</p>
+
+<h2>[[Reuse one instance||استخدم نسخة واحدة]]</h2>
+<p>[[Create one `*wasla.Wasla` and share it across goroutines: it is safe for concurrent use, and OAuth tokens, the APNs provider token and the APNs HTTP/2 connection are cached. `Close()` closes idle connections (APNs in particular); the instance stays usable afterwards. `Configured()` lists the providers it can send to.||أنشئ `*wasla.Wasla` واحدة وشاركها بين الـ goroutines: آمنة للاستخدام المتوازي، وتحتفظ بتوكنات OAuth وتوكن APNs واتصال HTTP/2. الدالة `Close()` تغلق الاتصالات الخاملة (خصوصًا APNs) وتبقى النسخة قابلة للاستخدام بعدها. والدالة `Configured()` تعرض الخدمات المتاحة.]]</p>
+
+<h3>[[A complete net/http server||سيرفر net/http كامل]]</h3>
+<code-block lang="go" title="main.go">
+package main
+
+import (
+    "encoding/json"
+    "log"
+    "net/http"
+    "os"
+
+    wasla "github.com/TodiDigitalServices/wasla/server-go"
+)
+
+func main() {
+    w, err := wasla.New(wasla.Config{
+        FCM: wasla.NewFCM([]byte(os.Getenv("FIREBASE_SERVICE_ACCOUNT"))),
+        HMS: wasla.NewHMS(os.Getenv("HMS_APP_ID"), os.Getenv("HMS_APP_SECRET")),
+    })
+    if err != nil {
+        log.Fatal(err)
+    }
+    defer w.Close()
+
+    http.HandleFunc("POST /notify", func(rw http.ResponseWriter, r *http.Request) {
+        var req struct {
+            Device  wasla.Device `json:"device"`
+            Title   string       `json:"title"`
+            Body    string       `json:"body"`
+        }
+        if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+            http.Error(rw, err.Error(), http.StatusBadRequest)
+            return
+        }
+        res := w.Send(r.Context(), req.Device, wasla.Message{Title: req.Title, Body: req.Body})
+        rw.Header().Set("content-type", "application/json")
+        json.NewEncoder(rw).Encode(res)
+    })
+    log.Fatal(http.ListenAndServe(":8080", nil))
+}
+</code-block>
+
+<h2>[[Custom HTTP client||عميل HTTP مخصص]]</h2>
+<p>[[Set `Config.HTTPClient` for every built-in provider, or a provider's own `HTTPClient`, for proxies and timeouts. Without one, FCM and Huawei use `http.DefaultClient` and APNs uses a dedicated pooled client.||اضبط `Config.HTTPClient` لكل الخدمات المدمجة، أو `HTTPClient` الخاص بخدمة واحدة، لاستخدام proxy أو مهلة زمنية. بدونه تستخدم FCM وهواوي `http.DefaultClient`، وتستخدم APNs عميلًا خاصًا مشتركًا.]]</p>
+<code-block lang="go">
+w, err := wasla.New(wasla.Config{
+    FCM:         fcm,
+    HTTPClient:  &http.Client{Timeout: 10 * time.Second},
+    Concurrency: 100,
+})
+</code-block>
+
+<h2>[[Custom providers and testing||خدمات مخصصة والاختبار]]</h2>
+<p>[[Anything that implements `PushProvider` goes in `Config.Providers`. One with the same name replaces a built-in provider, which makes test doubles easy.||أي نوع يطبّق `PushProvider` يوضع في `Config.Providers`. النوع الذي يحمل نفس الاسم يحل محل الخدمة المدمجة، وهذا يسهّل الاختبارات.]]</p>
+<code-block lang="go">
+type PushProvider interface {
+    Name() ProviderName
+    Send(ctx context.Context, device Device, msg Message) Result
+}
+
+type fakeFCM struct{ sent []wasla.Message }
+
+func (f *fakeFCM) Name() wasla.ProviderName { return wasla.ProviderFCM }
+func (f *fakeFCM) Send(ctx context.Context, d wasla.Device, m wasla.Message) wasla.Result {
+    f.sent = append(f.sent, m)
+    return wasla.Result{Provider: wasla.ProviderFCM, Token: d.Token, OK: true, ID: "test"}
+}
+
+w, _ := wasla.New(wasla.Config{Providers: []wasla.PushProvider{&fakeFCM{}}})
+</code-block>
+<p>[[To exercise the real providers without the network, point them at an `httptest.Server` with `FCMProvider.BaseURL`, `HMSProvider.TokenURL` and `APIBase`, or `APNsProvider.ProductionHost` and `SandboxHost`.||لتجربة الخدمات الحقيقية بدون شبكة، وجّهها إلى `httptest.Server` عبر `FCMProvider.BaseURL` و`HMSProvider.TokenURL` و`APIBase`، أو `APNsProvider.ProductionHost` و`SandboxHost`.]]</p>
+
+<h2>[[Troubleshooting||حل المشكلات]]</h2>
+<div class="tablewrap"><table>
+  <thead><tr><th>[[Symptom||العَرَض]]</th><th>[[Cause and fix||السبب والحل]]</th></tr></thead>
+  <tbody>
+    <tr><td>`wasla: configure at least one of fcm, hms or apns`</td><td>[[`wasla.New` got an empty `Config`.||الدالة `wasla.New` حصلت على `Config` فارغ.]]</td></tr>
+    <tr><td>`wasla: FCM service account needs project_id, client_email and private_key`</td><td>[[The file is not a service account key (for example `google-services.json`).||الملف ليس مفتاح حساب خدمة (مثل `google-services.json`).]]</td></tr>
+    <tr><td>`wasla: FCM service account is not valid JSON`</td><td>[[`NewFCM` got bytes that are not JSON, often an empty environment variable.||الدالة `NewFCM` حصلت على بيانات ليست JSON، غالبًا متغير بيئة فارغ.]]</td></tr>
+    <tr><td>`wasla: HMS needs appId and appSecret`</td><td>[[An empty app id or secret.||معرّف التطبيق أو السر فارغ.]]</td></tr>
+    <tr><td>`wasla: APNs needs key, keyId, teamId and bundleId`</td><td>[[One of the four APNs arguments is empty.||أحد معاملات APNs الأربعة فارغ.]]</td></tr>
+    <tr><td>`Error: "PROVIDER_NOT_CONFIGURED"`</td><td>[[The device's provider has no credentials in this instance.||خدمة الجهاز ليس لها مفاتيح في هذه النسخة.]]</td></tr>
+    <tr><td>`Error: "AUTH_FAILED"`</td><td>[[Google or Huawei rejected the credentials; see `Detail`.||رفضت جوجل أو هواوي المفاتيح، راجع `Detail`.]]</td></tr>
+    <tr><td>`Error: "BadDeviceToken"`</td><td>[[A sandbox token sent to production, or the reverse. Store the app's `env` and set `Device.Env`.||توكن sandbox أُرسل إلى production أو العكس. خزّن `env` القادم من التطبيق واضبط `Device.Env`.]]</td></tr>
+  </tbody>
+</table></div>
+<p>[[All codes, including the Go-only `INVALID_CONFIG`, are listed in <a href="/docs/reference/results/">Send results and errors</a>.||كل الأكواد، ومنها `INVALID_CONFIG` الخاص بـ Go، موجودة في <a href="/docs/reference/results/">نتائج الإرسال والأخطاء</a>.]]</p>

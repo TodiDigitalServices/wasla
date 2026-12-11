@@ -1,0 +1,155 @@
+<p class="lead">[[`send` never throws for delivery problems. Every call returns a result that says whether the push service accepted the message, why not if it did not, and whether the token is dead and should be deleted.||الدالة `send` لا ترمي استثناءات بسبب مشكلات التوصيل. كل استدعاء يرجع نتيجة توضح هل قبلت خدمة الإشعارات الرسالة، وسبب الرفض إن حدث، وهل التوكن ميت ويجب حذفه.]]</p>
+
+<h2>[[The result object||كائن النتيجة]]</h2>
+<div class="tablewrap"><table>
+  <thead><tr><th>Node.js / PHP</th><th>Python</th><th>Go</th><th>[[Meaning||المعنى]]</th></tr></thead>
+  <tbody>
+    <tr><td>`ok`</td><td>`ok`</td><td>`OK`</td><td>[[The provider accepted the message. This means "accepted for delivery", not "seen by the user".||قبلت الخدمة الرسالة. أي "قُبلت للتوصيل" وليس "رآها المستخدم".]]</td></tr>
+    <tr><td>`provider`</td><td>`provider`</td><td>`Provider`</td><td>`fcm`, `hms` [[or||أو]] `apns`</td></tr>
+    <tr><td>`token`</td><td>`token`</td><td>`Token`</td><td>[[The device token you sent to||توكن الجهاز الذي أرسلت إليه]]</td></tr>
+    <tr><td>`id`</td><td>`id`</td><td>`ID`</td><td>[[The provider's message id: FCM `name`, Huawei `requestId`, APNs `apns-id`||معرّف الرسالة من الخدمة: `name` في FCM و`requestId` في هواوي و`apns-id` في APNs]]</td></tr>
+    <tr><td>`status`</td><td>`status`</td><td>`Status`</td><td>[[HTTP status from the provider, when there was a response||كود HTTP من الخدمة، إذا وصل رد]]</td></tr>
+    <tr><td>`error`</td><td>`error`</td><td>`Error`</td><td>[[Error code or reason when `ok` is false (see below)||كود الخطأ أو سببه عندما تكون `ok` بقيمة false (انظر بالأسفل)]]</td></tr>
+    <tr><td>`detail`</td><td>`detail`</td><td>`Detail`</td><td>[[Human-readable explanation||شرح مقروء للخطأ]]</td></tr>
+    <tr><td>`invalidToken`</td><td>`invalid_token`</td><td>`InvalidToken`</td><td>[[True only when the provider says the token is gone for good. Delete the device.||تكون true فقط عندما تؤكد الخدمة أن التوكن انتهى نهائيًا. احذف الجهاز.]]</td></tr>
+  </tbody>
+</table></div>
+<p>[[In Node.js it is a plain object, in PHP a `Todi\Wasla\SendResult` with readonly properties, in Python a frozen `SendResult` dataclass, and in Go a `wasla.Result` struct with JSON tags.||في Node.js هو كائن عادي، وفي PHP كائن `Todi\Wasla\SendResult` بخصائص للقراءة فقط، وفي Python كائن dataclass ثابت باسم `SendResult`، وفي Go هيكل `wasla.Result` مع JSON tags.]]</p>
+
+<code-tabs>
+<code-tab label="Node.js" lang="js">
+const r = await wasla.send(device, message);
+if (r.ok) console.log("sent", r.id);
+else if (r.invalidToken) await db.devices.delete(r.token);
+else console.warn(r.provider, r.error, r.detail);
+</code-tab>
+<code-tab label="PHP" lang="php">
+$r = $wasla->send($device, $message);
+if ($r->ok) {
+    logger()->info("sent {$r->id}");
+} elseif ($r->invalidToken) {
+    Device::where('token', $r->token)->delete();
+} else {
+    logger()->warning("{$r->provider} {$r->error}: {$r->detail}");
+}
+</code-tab>
+<code-tab label="Python" lang="python">
+r = await wasla.send(device, message)
+if r.ok:
+    log.info("sent %s", r.id)
+elif r.invalid_token:
+    await db.delete_device(r.token)
+else:
+    log.warning("%s %s: %s", r.provider, r.error, r.detail)
+</code-tab>
+<code-tab label="Go" lang="go">
+r := w.Send(ctx, device, msg)
+switch {
+case r.OK:
+    log.Printf("sent %s", r.ID)
+case r.InvalidToken:
+    db.DeleteDevice(r.Token)
+default:
+    log.Printf("%s %s: %s", r.Provider, r.Error, r.Detail)
+}
+</code-tab>
+</code-tabs>
+
+<h2>[[Sending to many devices||الإرسال لأجهزة كثيرة]]</h2>
+<p>[[`sendMany` (Python `send_many`, Go `SendMany`) returns one result per device, in the same order as the devices you passed. Each SDK has a helper that returns the tokens to delete:||الدالة `sendMany` (في Python `send_many` وفي Go `SendMany`) ترجع نتيجة لكل جهاز بنفس ترتيب الأجهزة التي مررتها. ولكل مكتبة دالة مساعدة ترجع التوكنات التي يجب حذفها:]]</p>
+
+<code-tabs>
+<code-tab label="Node.js" lang="js">
+import { invalidTokens } from "@todiai/wasla";
+
+const results = await wasla.sendMany(devices, message, { concurrency: 50 });
+await db.devices.deleteMany(invalidTokens(results));
+</code-tab>
+<code-tab label="PHP" lang="php">
+$results = $wasla->sendMany($devices, $message);
+foreach (Wasla::invalidTokens($results) as $token) {
+    Device::where('token', $token)->delete();
+}
+</code-tab>
+<code-tab label="Python" lang="python">
+from wasla import invalid_tokens
+
+results = await wasla.send_many(devices, message, concurrency=50)
+for token in invalid_tokens(results):
+    await db.delete_device(token)
+</code-tab>
+<code-tab label="Go" lang="go">
+results := w.SendMany(ctx, devices, msg) // Config.Concurrency, default 50
+for _, token := range wasla.InvalidTokens(results) {
+    db.DeleteDevice(token)
+}
+</code-tab>
+</code-tabs>
+
+<h2>[[Errors from Wasla itself||أخطاء من Wasla نفسها]]</h2>
+<div class="tablewrap"><table>
+  <thead><tr><th>[[Code||الكود]]</th><th>[[When||متى]]</th><th>[[What to do||ماذا تفعل]]</th></tr></thead>
+  <tbody>
+    <tr><td>`PROVIDER_NOT_CONFIGURED`</td><td>[[The device's provider has no credentials in this `Wasla` instance.||لا توجد مفاتيح لخدمة هذا الجهاز في نسخة `Wasla` الحالية.]]</td><td>[[Configure that provider, or skip those devices.||أعدّ تلك الخدمة، أو تجاهل هذه الأجهزة.]]</td></tr>
+    <tr><td>`AUTH_FAILED`</td><td>[[FCM or Huawei OAuth token request failed.||فشل طلب توكن OAuth من FCM أو هواوي.]]</td><td>[[Check the service account or the App ID and secret, and the server clock.||راجع حساب الخدمة أو الـ App ID والسر، وساعة السيرفر.]]</td></tr>
+    <tr><td>`NETWORK_ERROR`</td><td>[[The APNs connection failed.||فشل الاتصال بـ APNs.]]</td><td>[[Retry later; check outbound HTTPS on port 443.||أعد المحاولة لاحقًا؛ وتأكد من السماح بالاتصال الخارجي HTTPS على المنفذ 443.]]</td></tr>
+    <tr><td>`UNEXPECTED_ERROR`</td><td>[[Any other exception, such as a network failure on FCM or Huawei.||أي استثناء آخر، مثل فشل الشبكة مع FCM أو هواوي.]]</td><td>[[Retry later with backoff; read `detail`.||أعد المحاولة لاحقًا مع زيادة فترة الانتظار؛ واقرأ `detail`.]]</td></tr>
+    <tr><td>`INVALID_CONFIG`</td><td>[[Go only: a provider's credentials did not parse.||في Go فقط: تعذّر قراءة مفاتيح إحدى الخدمات.]]</td><td>[[`wasla.New` already reports this as an error; fix the key.||`wasla.New` تُبلغ عن ذلك كخطأ بالفعل؛ أصلح المفتاح.]]</td></tr>
+    <tr><td>`HTTP_<status>`</td><td>[[The provider answered with an error but no code Wasla could read, e.g. `HTTP_503`.||ردّت الخدمة بخطأ دون كود تستطيع Wasla قراءته، مثل `HTTP_503`.]]</td><td>[[Retry 5xx later; read `detail`.||أعد محاولة أخطاء 5xx لاحقًا؛ واقرأ `detail`.]]</td></tr>
+  </tbody>
+</table></div>
+
+<h2>[[FCM errors||أخطاء FCM]]</h2>
+<p>[[`error` is the FCM `errorCode` from the response details, or the error `status` when there is none.||قيمة `error` هي `errorCode` من تفاصيل رد FCM، أو قيمة `status` للخطأ إذا لم يوجد.]]</p>
+<div class="tablewrap"><table>
+  <thead><tr><th>[[Code||الكود]]</th><th>[[Delete token?||حذف التوكن؟]]</th><th>[[Meaning||المعنى]]</th></tr></thead>
+  <tbody>
+    <tr><td>`UNREGISTERED` [[(HTTP 404)||(HTTP 404)]]</td><td class="yes">[[Yes||نعم]]</td><td>[[The app was uninstalled or the token expired. Any 404 is also treated as invalid.||حُذف التطبيق أو انتهى التوكن. أي رد 404 يُعامل أيضًا كتوكن ميت.]]</td></tr>
+    <tr><td>`INVALID_ARGUMENT`</td><td class="no">[[No||لا]]</td><td>[[The request is malformed (bad data, too large) or the token is not a valid FCM token. Read `detail`.||الطلب غير صحيح (بيانات خطأ أو حجم كبير) أو التوكن ليس توكن FCM صالحًا. اقرأ `detail`.]]</td></tr>
+    <tr><td>`SENDER_ID_MISMATCH`</td><td class="no">[[No||لا]]</td><td>[[The token belongs to another Firebase project than your service account.||التوكن تابع لمشروع Firebase مختلف عن حساب الخدمة.]]</td></tr>
+    <tr><td>`QUOTA_EXCEEDED`</td><td class="no">[[No||لا]]</td><td>[[Sending too fast to one device or overall. Slow down and retry.||الإرسال سريع جدًا لجهاز واحد أو إجمالًا. أبطئ وأعد المحاولة.]]</td></tr>
+    <tr><td>`UNAVAILABLE`, `INTERNAL`</td><td class="no">[[No||لا]]</td><td>[[Temporary FCM problem. Retry with exponential backoff.||مشكلة مؤقتة في FCM. أعد المحاولة مع زيادة الانتظار تدريجيًا.]]</td></tr>
+    <tr><td>`THIRD_PARTY_AUTH_ERROR`</td><td class="no">[[No||لا]]</td><td>[[FCM could not authenticate with APNs for an iOS FCM token.||لم يستطع FCM المصادقة مع APNs لتوكن FCM على iOS.]]</td></tr>
+  </tbody>
+</table></div>
+<p>[[When FCM answers 401, the SDK drops its cached access token so the next send gets a new one.||عندما يرد FCM بـ 401 تحذف المكتبة توكن الوصول المحفوظ ليحصل الإرسال التالي على توكن جديد.]]</p>
+
+<h2>[[Huawei Push Kit errors||أخطاء Huawei Push Kit]]</h2>
+<p>[[`error` is the `code` field of the Huawei response.||قيمة `error` هي حقل `code` في رد هواوي.]]</p>
+<div class="tablewrap"><table>
+  <thead><tr><th>[[Code||الكود]]</th><th>[[Delete token?||حذف التوكن؟]]</th><th>[[Meaning||المعنى]]</th></tr></thead>
+  <tbody>
+    <tr><td>`80000000`</td><td>—</td><td>[[Success (`ok` is true).||نجاح (`ok` بقيمة true).]]</td></tr>
+    <tr><td>`80300007`</td><td class="yes">[[Yes||نعم]]</td><td>[[The token is invalid.||التوكن غير صالح.]]</td></tr>
+    <tr><td>`80200001`, `80200003`</td><td class="no">[[No||لا]]</td><td>[[OAuth token missing or expired. The SDK fetches a new access token and retries once by itself; you only see these if the retry also fails.||توكن OAuth غير موجود أو منتهٍ. تجلب المكتبة توكن وصول جديدًا وتعيد المحاولة مرة واحدة تلقائيًا؛ لن ترى هذه الأكواد إلا إذا فشلت إعادة المحاولة أيضًا.]]</td></tr>
+    <tr><td>[[Other codes||أكواد أخرى]]</td><td class="no">[[No||لا]]</td><td>[[Read `detail` (Huawei's `msg`) and look the code up in Huawei's Push Kit server API documentation.||اقرأ `detail` (حقل `msg` من هواوي) وابحث عن الكود في توثيق Push Kit server API الخاص بهواوي.]]</td></tr>
+  </tbody>
+</table></div>
+
+<h2>[[APNs errors||أخطاء APNs]]</h2>
+<p>[[`error` is the `reason` from the APNs response body.||قيمة `error` هي `reason` من محتوى رد APNs.]]</p>
+<div class="tablewrap"><table>
+  <thead><tr><th>[[Reason||السبب]]</th><th>[[Delete token?||حذف التوكن؟]]</th><th>[[Meaning||المعنى]]</th></tr></thead>
+  <tbody>
+    <tr><td>`Unregistered` [[(HTTP 410)||(HTTP 410)]]</td><td class="yes">[[Yes||نعم]]</td><td>[[The app was removed or the token is no longer active. Any 410 is treated as invalid.||حُذف التطبيق أو لم يعد التوكن نشطًا. أي رد 410 يُعامل كتوكن ميت.]]</td></tr>
+    <tr><td>`ExpiredToken`</td><td class="yes">[[Yes||نعم]]</td><td>[[The token has expired.||انتهت صلاحية التوكن.]]</td></tr>
+    <tr><td>`BadDeviceToken`</td><td class="no">[[No||لا]]</td><td>[[Usually a sandbox token sent to production, or the reverse. Not marked invalid because the token works in the other environment: store and send `env`. See <a href="/docs/reference/device/">Device registration</a>.||غالبًا توكن sandbox أُرسل إلى production أو العكس. لا يُعتبر ميتًا لأن التوكن يعمل في البيئة الأخرى: خزّن `env` وأرسله. راجع <a href="/docs/reference/device/">تسجيل الجهاز</a>.]]</td></tr>
+    <tr><td>`ExpiredProviderToken`</td><td class="no">[[No||لا]]</td><td>[[The signed JWT is too old. The SDK signs a fresh one on the next send. If it repeats, check the server clock.||توكن JWT الموقّع قديم. توقّع المكتبة واحدًا جديدًا في الإرسال التالي. إذا تكرر، راجع ساعة السيرفر.]]</td></tr>
+    <tr><td>`InvalidProviderToken`</td><td class="no">[[No||لا]]</td><td>[[Key ID, Team ID or key do not match, or the key was revoked.||Key ID أو Team ID أو المفتاح غير متطابقين، أو أُلغي المفتاح.]]</td></tr>
+    <tr><td>`TopicDisallowed`, `BadTopic`, `DeviceTokenNotForTopic`</td><td class="no">[[No||لا]]</td><td>[[The bundle id does not match the token's app, or your team may not push to it.||الـ bundle id لا يطابق تطبيق التوكن، أو أن فريقك لا يملك صلاحية الإرسال له.]]</td></tr>
+    <tr><td>`TooManyRequests` [[(429)||(429)]]</td><td class="no">[[No||لا]]</td><td>[[Too many pushes to the same device. Slow down.||إشعارات كثيرة جدًا لنفس الجهاز. أبطئ الإرسال.]]</td></tr>
+    <tr><td>`PayloadTooLarge` [[(413)||(413)]]</td><td class="no">[[No||لا]]</td><td>[[Payload over 4 KB. Send less `data`.||حجم الـ payload أكبر من 4 كيلوبايت. قلّل `data`.]]</td></tr>
+  </tbody>
+</table></div>
+
+<h2>[[Which errors mean "delete the token"||أي الأخطاء تعني "احذف التوكن"]]</h2>
+<p>[[Only these set `invalidToken`. Everything else is either a problem with your setup (fix the config) or a temporary failure (retry later); deleting the device in those cases would lose a working user.||هذه فقط تجعل `invalidToken` بقيمة true. أي خطأ آخر هو إما مشكلة في إعداداتك (أصلحها) أو فشل مؤقت (أعد المحاولة لاحقًا)؛ وحذف الجهاز في هذه الحالات يعني خسارة مستخدم يعمل جهازه.]]</p>
+<div class="tablewrap"><table>
+  <thead><tr><th>[[Provider||الخدمة]]</th><th>[[Invalid when||ميت عندما]]</th></tr></thead>
+  <tbody>
+    <tr><td>FCM</td><td>`UNREGISTERED` [[or HTTP 404||أو HTTP 404]]</td></tr>
+    <tr><td>Huawei</td><td>`80300007`</td></tr>
+    <tr><td>APNs</td><td>`Unregistered`, `ExpiredToken` [[or HTTP 410||أو HTTP 410]]</td></tr>
+  </tbody>
+</table></div>
+<p>[[For a full clean-up strategy, read <a href="/docs/guides/cleaning-tokens/">Cleaning dead tokens</a>.||لخطة تنظيف كاملة اقرأ <a href="/docs/guides/cleaning-tokens/">تنظيف التوكنات الميتة</a>.]]</p>

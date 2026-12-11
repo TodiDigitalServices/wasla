@@ -1,0 +1,113 @@
+<p class="lead">[[Huawei and Honor phones sold without Google services cannot use FCM. With Wasla, one APK or AAB contains both FCM and Huawei Push Kit, and the app picks the one that works on each device at runtime. You upload the same file to Google Play and to Huawei AppGallery.||هواتف هواوي وهونر التي تُباع بدون خدمات جوجل لا تستطيع استخدام FCM. مع Wasla، يحتوي ملف APK أو AAB واحد على FCM وHuawei Push Kit معًا، ويختار التطبيق ما يعمل على كل جهاز وقت التشغيل. وترفع نفس الملف إلى Google Play وإلى Huawei AppGallery.]]</p>
+
+<h2>[[How the provider is chosen||كيف تُختار الخدمة]]</h2>
+<p>[[Wasla checks the device every time you call init (nothing is cached), in this order:||تفحص Wasla الجهاز في كل مرة تستدعي فيها init (لا يتم تخزين النتيجة)، بهذا الترتيب:]]</p>
+<ol class="steps">
+  <li>[[<b>FCM</b> when Google Play services are usable (including "updating" or "update required") and Firebase is configured in the app.||<b>FCM</b> عندما تكون خدمات Google Play قابلة للاستخدام (بما في ذلك حالة "جارٍ التحديث" أو "يلزم التحديث") وFirebase مُعد في التطبيق.]]</li>
+  <li>[[Otherwise <b>Huawei Push Kit</b>, but only when all three are true: the manufacturer or brand is Huawei or Honor, the app includes the `com.huawei.hms:push` library, and HMS Core is available on the device.||وإلا <b>Huawei Push Kit</b>، لكن فقط عند تحقق الشروط الثلاثة: الشركة المصنعة أو العلامة هواوي أو هونر، والتطبيق يحتوي على مكتبة `com.huawei.hms:push`، وHMS Core متاح على الجهاز.]]</li>
+  <li>[[Otherwise <b>none</b>: init returns null and your app simply has no push on that device.||وإلا <b>لا شيء</b>: ترجع init قيمة null ولا يوجد إشعارات لتطبيقك على هذا الجهاز.]]</li>
+</ol>
+<p>[[The manufacturer check stops non-Huawei phones with a sideloaded HMS Core from being treated as Huawei. A Huawei phone that does have Google services (older models) uses FCM.||فحص الشركة المصنعة يمنع معاملة الهواتف غير الهواوي التي ثُبت عليها HMS Core يدويًا كأنها هواوي. وهاتف هواوي الذي يملك خدمات جوجل (الموديلات الأقدم) يستخدم FCM.]]</p>
+
+<code-tabs>
+<code-tab label="Flutter" lang="dart">
+final provider = await Wasla.detectProvider(); // WaslaProvider.fcm, .hms, .apns or .none
+</code-tab>
+<code-tab label="Android" lang="kotlin">
+val provider = Wasla.detectProvider(context)   // WaslaProvider.FCM, HMS or NONE
+</code-tab>
+</code-tabs>
+
+<h2>[[Huawei is opt-in||هواوي اختيارية]]</h2>
+<p>[[Wasla compiles against Huawei Push Kit with `compileOnly`, so the library itself ships no Huawei code. A Google Play-only app that does not add the Huawei dependency contains no Huawei classes at all, and Wasla never tries to load them.||تُبنى Wasla مع Huawei Push Kit باستخدام `compileOnly`، لذلك المكتبة نفسها لا تحمل أي كود من هواوي. التطبيق الموجه لـ Google Play فقط والذي لا يضيف اعتمادية هواوي لا يحتوي على أي كلاسات من هواوي، ولا تحاول Wasla تحميلها أبدًا.]]</p>
+
+<h3>[[What to add for Huawei||ما تضيفه لدعم هواوي]]</h3>
+<code-block lang="kotlin" title="settings.gradle.kts">
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+        maven { url = uri("https://developer.huawei.com/repo/") }
+    }
+}
+</code-block>
+
+<code-block lang="kotlin" title="app/build.gradle.kts">
+dependencies {
+    implementation("com.huawei.hms:push:6.13.0.302")
+}
+</code-block>
+
+<code-block lang="xml" title="AndroidManifest.xml (inside &lt;application&gt;)">
+<meta-data
+    android:name="com.huawei.hms.client.appid"
+    android:value="appid=YOUR_APP_ID" />
+</code-block>
+
+<p>[[Or apply the `com.huawei.agconnect` Gradle plugin with `agconnect-services.json`, which writes the same value. Flutter apps add the same lines in their `android/` folder. The full walk-through is in <a href="/docs/setup/huawei/">Set up Huawei Push Kit</a>.||أو طبّق إضافة Gradle ‏`com.huawei.agconnect` مع ملف `agconnect-services.json`، وهي تكتب نفس القيمة. تطبيقات Flutter تضيف نفس الأسطر داخل مجلد `android/`. الشرح الكامل في <a href="/docs/setup/huawei/">إعداد Huawei Push Kit</a>.]]</p>
+
+<div class="callout note"><p>[[<b>Store policy.</b> Wasla never asks the user to install or update HMS Core. That prompt is what Google Play has flagged in the past; without it, shipping both SDKs in one build is common practice.||<b>سياسة المتاجر.</b> لا تطلب Wasla من المستخدم تثبيت HMS Core أو تحديثه أبدًا. هذه الرسالة هي ما اعترضت عليه Google Play سابقًا؛ وبدونها، وجود المكتبتين في نسخة واحدة ممارسة شائعة.]]</p></div>
+
+<h2>[[Signing keys in both consoles||مفاتيح التوقيع في المنصتين]]</h2>
+<p>[[Huawei issues tokens only to apps whose SHA-256 signing fingerprint is registered in AppGallery Connect. Firebase needs the fingerprints for some features too. The catch is that the two stores may sign your app with different keys:||لا تصدر هواوي توكنات إلا للتطبيقات التي سُجلت بصمة توقيعها SHA-256 في AppGallery Connect. وFirebase يحتاج البصمات لبعض الميزات أيضًا. المشكلة أن المتجرين قد يوقعان تطبيقك بمفاتيح مختلفة:]]</p>
+<ul>
+  <li>[[With Play App Signing, Google re-signs your app with the <b>app signing key</b>. Users who install from Play run that signature, not your upload key. Copy its SHA-256 from Play Console → Test and release → App integrity.||مع Play App Signing، تعيد جوجل توقيع التطبيق بـ <b>مفتاح توقيع التطبيق</b>. المستخدمون الذين يثبتون من Play يشغلون هذا التوقيع، وليس مفتاح الرفع الخاص بك. انسخ بصمة SHA-256 الخاصة به من Play Console ← Test and release ← App integrity.]]</li>
+  <li>[[AppGallery installs your file as you signed it, unless you enabled Huawei's own app signing, in which case use the key it shows.||AppGallery يثبت الملف كما وقّعته أنت، إلا إذا فعّلت خدمة التوقيع الخاصة بهواوي، وفي هذه الحالة استخدم المفتاح الذي تعرضه.]]</li>
+  <li>[[Add your debug key as well, so pushes work while you develop.||أضف مفتاح التطوير (debug) أيضًا حتى تعمل الإشعارات أثناء التطوير.]]</li>
+</ul>
+<p>[[Add every fingerprint that will run the app (debug, upload, Play signing, Huawei signing) in AppGallery Connect under your app's SHA-256 certificate fingerprints, and in Firebase under Project settings → Your apps.||أضف كل بصمة ستشغّل التطبيق (debug والرفع وتوقيع Play وتوقيع هواوي) في AppGallery Connect ضمن بصمات SHA-256 للتطبيق، وفي Firebase ضمن Project settings ← Your apps.]]</p>
+
+<code-block lang="bash" title="Terminal">
+keytool -list -v -keystore upload-keystore.jks -alias upload
+keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android
+</code-block>
+
+<h2>[[Upload the same file to both stores||ارفع نفس الملف للمتجرين]]</h2>
+<ol class="steps">
+  <li>[[Build one release AAB (or APK) with both `google-services.json` and the Huawei app id.||ابنِ ملف AAB (أو APK) واحدًا للإصدار يحتوي على `google-services.json` ومعرّف تطبيق هواوي.]]</li>
+  <li>[[Upload it to Google Play Console as usual.||ارفعه إلى Google Play Console كالمعتاد.]]</li>
+  <li>[[Upload the same file to AppGallery Connect. AppGallery accepts AAB and APK.||ارفع نفس الملف إلى AppGallery Connect. يقبل AppGallery ملفات AAB وAPK.]]</li>
+</ol>
+
+<h2>[[The server routes by itself||السيرفر يوجّه تلقائيًا]]</h2>
+<p>[[Because each device reports its own provider, your server does not care which store the app came from. Configure both providers once and send to every device the same way:||لأن كل جهاز يحدد خدمته بنفسه، لا يهتم سيرفرك بالمتجر الذي جاء منه التطبيق. أعدّ الخدمتين مرة واحدة وأرسل لكل الأجهزة بنفس الطريقة:]]</p>
+
+<code-tabs>
+<code-tab label="Node.js" lang="js">
+const wasla = new Wasla({
+  fcm: { serviceAccount: "./firebase-service-account.json" },
+  hms: { appId: process.env.HMS_APP_ID, appSecret: process.env.HMS_APP_SECRET },
+});
+await wasla.sendMany(devices, { title: "Hello", body: "Same call for Google and Huawei devices" });
+</code-tab>
+<code-tab label="PHP" lang="php">
+$wasla = new Wasla(
+    fcm: new FcmProvider('/secure/firebase-service-account.json'),
+    hms: new HmsProvider(getenv('HMS_APP_ID'), getenv('HMS_APP_SECRET')),
+);
+$wasla->sendMany($devices, ['title' => 'Hello', 'body' => 'Same call for Google and Huawei devices']);
+</code-tab>
+<code-tab label="Python" lang="python">
+wasla = Wasla(
+    fcm=FcmProvider(service_account="firebase-service-account.json"),
+    hms=HmsProvider(os.environ["HMS_APP_ID"], os.environ["HMS_APP_SECRET"]),
+)
+await wasla.send_many(devices, {"title": "Hello", "body": "Same call for Google and Huawei devices"})
+</code-tab>
+<code-tab label="Go" lang="go">
+fcm, _ := wasla.FCMFromFile("firebase-service-account.json")
+w, _ := wasla.New(wasla.Config{
+	FCM: fcm,
+	HMS: wasla.NewHMS(os.Getenv("HMS_APP_ID"), os.Getenv("HMS_APP_SECRET")),
+})
+w.SendMany(ctx, devices, wasla.Message{Title: "Hello", Body: "Same call for Google and Huawei devices"})
+</code-tab>
+</code-tabs>
+
+<h2>[[Testing on Huawei devices||الاختبار على أجهزة هواوي]]</h2>
+<ul>
+  <li>[[Use a Huawei or Honor phone without Google services. A Huawei phone with Google services will use FCM, by design.||استخدم هاتف هواوي أو هونر بدون خدمات جوجل. هاتف هواوي الذي يملك خدمات جوجل سيستخدم FCM، وهذا مقصود.]]</li>
+  <li>[[No device at hand? Huawei's Cloud Debugging service in AppGallery Connect lets you run your app on remote real devices.||لا يوجد جهاز متاح؟ خدمة Cloud Debugging من هواوي في AppGallery Connect تتيح لك تشغيل تطبيقك على أجهزة حقيقية عن بُعد.]]</li>
+  <li>[[If init returns null on a Huawei phone, check that HMS Core is installed and up to date, the Push Kit dependency is in the build, and the app id is in the manifest.||إذا رجعت init بقيمة null على هاتف هواوي، تأكد أن HMS Core مثبت ومحدث، وأن اعتمادية Push Kit موجودة في البناء، وأن معرّف التطبيق موجود في ملف المانيفست.]]</li>
+</ul>
+<p>[[More in <a href="/docs/guides/testing/">Testing pushes</a>.||المزيد في <a href="/docs/guides/testing/">اختبار الإشعارات</a>.]]</p>
