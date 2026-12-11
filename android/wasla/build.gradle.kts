@@ -74,5 +74,16 @@ afterEvaluate {
                 }
             }
         }
+        repositories {
+            // Used by the GitHub Packages workflow; needs GITHUB_ACTOR and GITHUB_TOKEN.
+            maven {
+                name = "GitHubPackages"
+                url = uri("https://maven.pkg.github.com/TodiDigitalServices/wasla")
+                credentials {
+                    username = System.getenv("GITHUB_ACTOR")
+                    password = System.getenv("GITHUB_TOKEN")
+                }
+            }
+        }
     }
 }
