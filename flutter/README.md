@@ -1,0 +1,109 @@
+# wasla
+
+**One API for push notifications on every device.** Wasla picks the right channel at runtime:
+
+| Device | Channel |
+|---|---|
+| Android with Google Play services | Firebase Cloud Messaging (FCM) |
+| Huawei / Honor without Google services | Huawei HMS Push Kit |
+| iPhone / iPad | APNs, directly (no Firebase needed on iOS) |
+
+One Android build works on **Google Play and Huawei AppGallery**. Send from your own server with the
+[`wasla` Node.js SDK](https://www.npmjs.com/package/wasla): no third-party service sits between you and your users.
+
+## Usage
+
+```dart
+import 'package:wasla/wasla.dart';
+
+Future<void> setUpPush() async {
+  // Picks FCM, HMS or APNs, asks for permission and returns the token.
+  final reg = await Wasla.init();
+  if (reg != null) await myApi.saveDevice(reg.toJson()); // {provider, token, env?}
+
+  Wasla.onTokenRefresh.listen((reg) => myApi.saveDevice(reg.toJson()));
+  Wasla.onMessage.listen((msg) => print('${msg.title}: ${msg.data}'));    // app in foreground
+  Wasla.onOpened.listen((msg) => openScreen(msg.data));                   // user tapped a notification
+
+  final initial = await Wasla.getInitialMessage();                         // app launched by a tap
+  if (initial != null) openScreen(initial.data);
+}
+```
+
+Store `reg.toJson()` on your server as-is and pass it to `wasla.send(device, message)` in Node.
+
+## Setup
+
+### Android: Google devices (FCM)
+
+1. Create a Firebase project and add your Android app.
+2. Put `google-services.json` in `android/app/`.
+3. Apply the Google services Gradle plugin in `android/app/build.gradle.kts`:
+   ```kotlin
+   plugins {
+       id("com.google.gms.google-services")
+   }
+   ```
+   and declare it in `android/settings.gradle.kts`:
+   ```kotlin
+   id("com.google.gms.google-services") version "4.6.0" apply false
+   ```
+
+### Android: Huawei devices (HMS), optional
+
+Skip this section for a Google Play-only app: Wasla then ships no Huawei code at all.
+
+1. Create the app in [AppGallery Connect](https://developer.huawei.com/consumer/en/service/josp/agc/index.html) and enable Push Kit.
+2. Add the Huawei repository in `android/build.gradle.kts`:
+   ```kotlin
+   allprojects {
+       repositories {
+           google()
+           mavenCentral()
+           maven { url = uri("https://developer.huawei.com/repo/") }
+       }
+   }
+   ```
+3. Add Push Kit in `android/app/build.gradle.kts`:
+   ```kotlin
+   dependencies {
+       implementation("com.huawei.hms:push:6.13.0.302")
+   }
+   ```
+4. Give Wasla your AppGallery app id in `android/app/src/main/AndroidManifest.xml`, inside `<application>`:
+   ```xml
+   <meta-data
+       android:name="com.huawei.hms.client.appid"
+       android:value="appid=YOUR_APP_ID" />
+   ```
+   (Or apply the `com.huawei.agconnect` Gradle plugin with `agconnect-services.json`, which writes the same value.)
+5. Add your app's SHA-256 signing fingerprint in AppGallery Connect, or Huawei will not issue tokens.
+
+**How the choice is made:** FCM when Google Play services and Firebase are available. Otherwise HMS, but only on
+Huawei/Honor devices with HMS Core and Push Kit linked. Otherwise `null` from `init()`.
+Wasla never triggers the HMS Core install prompt, which Google Play has flagged in the past.
+
+### iOS (APNs)
+
+1. In Xcode, open `ios/Runner.xcworkspace`, select the Runner target, **Signing & Capabilities**:
+   * add **Push Notifications**
+   * add **Background Modes** and tick **Remote notifications** (needed for silent pushes)
+2. Create an APNs key (.p8) at [developer.apple.com](https://developer.apple.com/account/resources/authkeys/list) for your server.
+
+`reg.env` is `sandbox` for development builds and `production` for TestFlight / App Store builds; the server uses it
+to pick the APNs host.
+
+Wasla sets itself as the `UNUserNotificationCenter` delegate. If another plugin also does, only one of them receives
+taps.
+
+## What to expect
+
+* **Visible notifications are reliable** on every platform, even when the app is closed.
+* **Data-only (silent) messages are best effort.** iOS throttles them and drops them after a force-quit; Huawei does
+  not wake a killed app for them. Use a visible notification for anything the user must see.
+* `onMessage` fires while your app's process is running. A Dart handler for messages that arrive while the app is
+  killed is planned for a later version.
+
+## License
+
+Apache-2.0 · Made by [Todi](https://github.com/TodiDigitalServices)
