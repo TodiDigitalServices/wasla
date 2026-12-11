@@ -281,6 +281,7 @@ place when you want Huawei users too, one Android build for both stores, or one 
 - Bugs: [open an issue](https://github.com/TodiDigitalServices/wasla/issues/new/choose)
 - Security problems: [report privately](https://github.com/TodiDigitalServices/wasla/security/advisories/new), see [SECURITY.md](SECURITY.md)
 - Code: read [CONTRIBUTING.md](CONTRIBUTING.md). Every change goes through a pull request, and CI tests all seven packages.
+- Community: [Code of Conduct](CODE_OF_CONDUCT.md)
 - Email: [contact@todiai.com](mailto:contact@todiai.com)
 
 ## License

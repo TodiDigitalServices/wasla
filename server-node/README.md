@@ -1,10 +1,26 @@
 <p align="center">
-<img src="https://avatars.githubusercontent.com/TodiDigitalServices?s=200" alt="Todi Digital Services" width="120">
+  <img src="https://avatars.githubusercontent.com/TodiDigitalServices?s=200" alt="Todi Digital Services" width="96">
 </p>
 
-# wasla
+<h1 align="center">Wasla for Node.js</h1>
 
-**Send push notifications to every device with one call.** Wasla routes each message to Firebase Cloud Messaging,
+<p align="center">
+  <b>Send push notifications to every device with one call.</b>
+</p>
+
+<p align="center">
+  <a href="https://wasla.todiai.com/docs/server/node/"><b>Guide</b></a> ·
+  <a href="https://wasla.todiai.com/docs/"><b>All docs</b></a> ·
+  <a href="https://github.com/TodiDigitalServices/wasla"><b>GitHub</b></a>
+</p>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/@todiai/wasla"><img src="https://img.shields.io/npm/v/%40todiai%2Fwasla?label=npm" alt="npm"></a>
+  <a href="https://github.com/TodiDigitalServices/wasla/actions/workflows/ci.yml"><img src="https://github.com/TodiDigitalServices/wasla/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://github.com/TodiDigitalServices/wasla/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="Apache-2.0"></a>
+</p>
+
+Wasla routes each message to Firebase Cloud Messaging,
 Huawei HMS Push Kit or Apple APNs, based on the device the app registered.
 
 * Self-hosted: your credentials and your users' tokens stay on your server.
@@ -89,6 +105,30 @@ Configure only the providers you use. A device whose provider is not configured 
 APNs `BadDeviceToken` usually means a sandbox token was sent to production (or the reverse), so it is reported but not
 marked invalid: check that you stored `env` from the app.
 
+## The rest of Wasla
+
+Every client returns the same registration, `{ provider, token, env? }`, and every server SDK accepts it.
+
+| Package | Install | Docs |
+|---|---|---|
+| Flutter (Android, iOS, macOS) | `flutter pub add wasla` | [Guide](https://wasla.todiai.com/docs/flutter/) |
+| Android (Kotlin, Java) | `com.github.TodiDigitalServices:wasla` on JitPack | [Guide](https://wasla.todiai.com/docs/android/) |
+| iOS and macOS (Swift) | Swift Package: `https://github.com/TodiDigitalServices/wasla` | [Guide](https://wasla.todiai.com/docs/ios/) |
+| PHP server | `composer require todiai/wasla` | [Guide](https://wasla.todiai.com/docs/server/php/) |
+| Python server | `pip install todiai-wasla` | [Guide](https://wasla.todiai.com/docs/server/python/) |
+| Go server | `go get github.com/TodiDigitalServices/wasla/server-go` | [Guide](https://wasla.todiai.com/docs/server/go/) |
+
+## Help
+
+- Questions: [Discussions](https://github.com/TodiDigitalServices/wasla/discussions)
+- Bugs: [open an issue](https://github.com/TodiDigitalServices/wasla/issues/new/choose)
+- Security problems: [report privately](https://github.com/TodiDigitalServices/wasla/security/advisories/new)
+- Changes in each version: [CHANGELOG](https://github.com/TodiDigitalServices/wasla/blob/main/server-node/CHANGELOG.md)
+
 ## License
 
-Apache-2.0 · Made by [Todi](https://github.com/TodiDigitalServices)
+Apache-2.0. If you ship Wasla, keep the credit from the [NOTICE](https://github.com/TodiDigitalServices/wasla/blob/main/server-node/NOTICE) file in your app's open-source licenses screen or documentation, as the license requires.
+
+<p align="center">
+  Built and maintained by <a href="https://todiai.com">Todi Digital Services</a>.
+</p>
