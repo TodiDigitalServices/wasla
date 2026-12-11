@@ -1,3 +1,7 @@
+<p align="center">
+<img src="https://avatars.githubusercontent.com/TodiDigitalServices?s=200" alt="Todi Digital Services" width="120">
+</p>
+
 # wasla
 
 **Send push notifications to every device with one call.** Wasla routes each message to Firebase Cloud Messaging,
