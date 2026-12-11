@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-i18n data-title-en="Getting started · Wasla docs" data-title-ar="البداية مع Wasla · توثيق Wasla">
+<head>
+<meta charset="utf-8">
+<script>(function(){var d=document.documentElement;d.classList.add("js");try{var t=localStorage.getItem("wasla-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");d.dataset.theme=t;if(d.hasAttribute("data-i18n")){var l=localStorage.getItem("wasla-lang")||((navigator.language||"").indexOf("ar")===0?"ar":"en");d.lang=l;d.dir=l==="ar"?"rtl":"ltr"}}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Getting started · Wasla docs</title>
+<meta name="description" content="How Wasla delivers a push notification end to end, and which packages you need for your app and your server.">
+<link rel="canonical" href="https://wasla.todiai.com/docs/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Wasla by Todi">
+<meta property="og:title" content="Getting started · Wasla docs">
+<meta property="og:description" content="How Wasla delivers a push notification end to end, and which packages you need for your app and your server.">
+<meta property="og:url" content="https://wasla.todiai.com/docs/">
+<meta property="og:image" content="https://wasla.todiai.com/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ar_EG">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#f6f6f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0d12" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/site.js" defer></script>
+</head>
+<body class="is-docs">
+<a class="skip" href="#main"><span data-en>Skip to content</span><span data-ar>انتقل إلى المحتوى</span></a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="Wasla home"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#2b4bea"/><path d="M16 34l10 10 22-24" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Wasla</span> <small><span data-en>by Todi</span><span data-ar>من Todi</span></small></a>
+    <nav class="topnav" aria-label="Main"><a href="/docs/" aria-current="page" class="on"><span data-en>Docs</span><span data-ar>التوثيق</span></a><a href="/docs/guides/silent-and-data/"><span data-en>Guides</span><span data-ar>الأدلة</span></a><a href="/docs/reference/message/"><span data-en>Reference</span><span data-ar>المرجع</span></a><a href="/changelog/"><span data-en>Changelog</span><span data-ar>التغييرات</span></a><a href="/about/"><span data-en>About</span><span data-ar>عن المشروع</span></a><a href="/contact/"><span data-en>Contact</span><span data-ar>تواصل معنا</span></a></nav>
+    <div class="actions">
+      <a class="btn icon gh" href="https://github.com/TodiDigitalServices/wasla" aria-label="Wasla on GitHub"><svg viewBox="0 0 16 16" aria-hidden="true" width="18" height="18"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+      <button class="btn icon" id="theme" type="button" aria-label="Toggle dark mode">☾</button>
+      <button class="btn lang" id="lang" type="button" aria-label="Switch language">العربية</button>
+      <button class="btn icon menu-btn" id="menu" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar"><span></span></button>
+    </div>
+  </div>
+</header>
+<div class="scrim" id="scrim" hidden></div>
+<div class="docs-shell">
+<aside class="sidebar" id="sidebar" aria-label="Documentation"><nav class="sb-mobile" aria-label="Main"><a href="/docs/" aria-current="page" class="on"><span data-en>Docs</span><span data-ar>التوثيق</span></a><a href="/docs/guides/silent-and-data/"><span data-en>Guides</span><span data-ar>الأدلة</span></a><a href="/docs/reference/message/"><span data-en>Reference</span><span data-ar>المرجع</span></a><a href="/changelog/"><span data-en>Changelog</span><span data-ar>التغييرات</span></a><a href="/about/"><span data-en>About</span><span data-ar>عن المشروع</span></a><a href="/contact/"><span data-en>Contact</span><span data-ar>تواصل معنا</span></a></nav><nav class="sb-nav" aria-label="Documentation"><div class="sb-group"><p class="sb-title"><span data-en>Getting started</span><span data-ar>البداية</span></p><ul><li><a href="/docs/" class="on" aria-current="page"><span data-en>How Wasla works</span><span data-ar>كيف تعمل Wasla</span></a></li></ul></div><div class="sb-group"><p class="sb-title"><span data-en>Client SDKs</span><span data-ar>مكتبات التطبيق</span></p><ul><li><a href="/docs/flutter/"><span data-en>Flutter</span><span data-ar>Flutter</span></a></li><li><a href="/docs/android/"><span data-en>Android (Kotlin / Java)</span><span data-ar>أندرويد (Kotlin / Java)</span></a></li><li><a href="/docs/ios/"><span data-en>iOS and macOS (Swift)</span><span data-ar>iOS وmacOS (Swift)</span></a></li></ul></div><div class="sb-group"><p class="sb-title"><span data-en>Provider setup</span><span data-ar>إعداد خدمات الإشعارات</span></p><ul><li><a href="/docs/setup/firebase/"><span data-en>Firebase (FCM)</span><span data-ar>Firebase (FCM)</span></a></li><li><a href="/docs/setup/huawei/"><span data-en>Huawei Push Kit</span><span data-ar>Huawei Push Kit</span></a></li><li><a href="/docs/setup/apple/"><span data-en>Apple (APNs)</span><span data-ar>Apple (APNs)</span></a></li></ul></div><div class="sb-group"><p class="sb-title"><span data-en>Server SDKs</span><span data-ar>مكتبات السيرفر</span></p><ul><li><a href="/docs/server/node/"><span data-en>Node.js</span><span data-ar>Node.js</span></a></li><li><a href="/docs/server/php/"><span data-en>PHP and Laravel</span><span data-ar>PHP وLaravel</span></a></li><li><a href="/docs/server/python/"><span data-en>Python</span><span data-ar>Python</span></a></li><li><a href="/docs/server/go/"><span data-en>Go</span><span data-ar>Go</span></a></li></ul></div><div class="sb-group"><p class="sb-title"><span data-en>Guides</span><span data-ar>أدلة</span></p><ul><li><a href="/docs/guides/silent-and-data/"><span data-en>Silent and data messages</span><span data-ar>الرسائل الصامتة ورسائل البيانات</span></a></li><li><a href="/docs/guides/deep-links/"><span data-en>Deep links and taps</span><span data-ar>الروابط العميقة والضغط</span></a></li><li><a href="/docs/guides/cleaning-tokens/"><span data-en>Cleaning dead tokens</span><span data-ar>تنظيف التوكنات الميتة</span></a></li><li><a href="/docs/guides/one-build-two-stores/"><span data-en>One build, two stores</span><span data-ar>نسخة واحدة لمتجرين</span></a></li><li><a href="/docs/guides/testing/"><span data-en>Testing pushes</span><span data-ar>اختبار الإشعارات</span></a></li></ul></div><div class="sb-group"><p class="sb-title"><span data-en>Reference</span><span data-ar>المرجع</span></p><ul><li><a href="/docs/reference/message/"><span data-en>Message</span><span data-ar>الرسالة</span></a></li><li><a href="/docs/reference/results/"><span data-en>Send results and errors</span><span data-ar>نتائج الإرسال والأخطاء</span></a></li><li><a href="/docs/reference/device/"><span data-en>Device registration</span><span data-ar>تسجيل الجهاز</span></a></li></ul></div><div class="sb-group"><p class="sb-title"><span data-en>Resources</span><span data-ar>مصادر</span></p><ul><li><a href="/docs/faq/"><span data-en>FAQ</span><span data-ar>أسئلة شائعة</span></a></li><li><a href="/changelog/"><span data-en>Changelog</span><span data-ar>سجل التغييرات</span></a></li></ul></div></nav></aside>
+<main id="main" class="doc">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/docs/"><span data-en>Docs</span><span data-ar>التوثيق</span></a><span>/</span><span data-en>Getting started</span><span data-ar>البداية</span></nav>
+  <article class="doc-content">
+    <h1><span data-en>Getting started</span><span data-ar>البداية مع Wasla</span></h1>
+<p class="lead"><span data-en>Wasla is a set of open-source libraries that deliver push notifications to Android, Huawei and Apple devices with one API in your app and one call on your server. There is no Wasla service in the middle: your server talks to Google, Huawei and Apple directly, with your own credentials.</span><span data-ar>Wasla مجموعة مكتبات مفتوحة المصدر توصل الإشعارات إلى أجهزة أندرويد وهواوي وأبل بواجهة واحدة في التطبيق واستدعاء واحد على السيرفر. لا توجد خدمة وسيطة: سيرفرك يتصل مباشرة بجوجل وهواوي وأبل بمفاتيحك أنت.</span></p>
+
+<h2 id="how-a-notification-travels"><span data-en>How a notification travels</span><span data-ar>رحلة الإشعار</span><a class="anchor" href="#how-a-notification-travels" aria-label="Link to this section">#</a></h2>
+<p><span data-en>Every Wasla setup has the same four steps, whatever the platform:</span><span data-ar>كل إعداد لـ Wasla يمر بنفس الخطوات الأربع، أيًا كانت المنصة:</span></p>
+
+<div class="flow-steps">
+  <div><b><span data-en>The app registers</span><span data-ar>التطبيق يسجّل الجهاز</span></b><span data-en>Wasla picks FCM, Huawei Push Kit or APNs on the device and gets a token.</span><span data-ar>تختار Wasla بين FCM وHuawei Push Kit وAPNs على الجهاز وتحصل على توكن.</span></div>
+  <div><b><span data-en>You store it</span><span data-ar>تخزّن التسجيل</span></b><span data-en>The app sends <code>{provider, token, env}</code> to your API. You save it next to the user.</span><span data-ar>يرسل التطبيق <code>{provider, token, env}</code> إلى الـ API الخاص بك، وتحفظه مع بيانات المستخدم.</span></div>
+  <div><b><span data-en>Your server sends</span><span data-ar>سيرفرك يرسل</span></b><span data-en><code>wasla.send(device, message)</code> routes to the right push service.</span><span data-ar><code>wasla.send(device, message)</code> يوجّه الرسالة إلى خدمة الإشعارات الصحيحة.</span></div>
+  <div><b><span data-en>The device shows it</span><span data-ar>الجهاز يعرض الإشعار</span></b><span data-en>The app gets the message, or the tap when the user opens it.</span><span data-ar>يستقبل التطبيق الرسالة، أو حدث الضغط عندما يفتحها المستخدم.</span></div>
+</div>
+
+<div class="flow" role="img" aria-label="App sends its registration to your server; your server sends through FCM, Huawei Push Kit or APNs to the device">
+  <div class="node">
+    <span class="ico">📱</span>
+    <b><span data-en>Your app</span><span data-ar>تطبيقك</span></b>
+    <small>Flutter · Android · iOS · macOS</small>
+    <small><code>Wasla.init()</code></small>
+  </div>
+  <div class="arrow"><i></i><span>{provider, token, env}</span></div>
+  <div class="node server-node">
+    <span class="ico">🖥️</span>
+    <b><span data-en>Your server</span><span data-ar>سيرفرك</span></b>
+    <small>Node.js · PHP · Python · Go</small>
+    <small><code>wasla.send(device, msg)</code></small>
+  </div>
+  <div class="arrow"><i></i><span>HTTPS</span></div>
+  <div class="targets">
+    <div class="node"><b>FCM</b><small><span data-en>Google devices</span><span data-ar>أجهزة جوجل</span></small></div>
+    <div class="node"><b>Huawei Push Kit</b><small><span data-en>Huawei · Honor</span><span data-ar>هواوي · هونر</span></small></div>
+    <div class="node"><b>APNs</b><small>iPhone · iPad · Mac</small></div>
+  </div>
+</div>
+
+<h3 id="1-the-app-registers"><span data-en>1. The app registers</span><span data-ar>1. التطبيق يسجّل الجهاز</span><a class="anchor" href="#1-the-app-registers" aria-label="Link to this section">#</a></h3>
+<p><span data-en>On Android, Wasla checks the device at runtime. If Google Play services and Firebase are available it uses FCM. Otherwise, on a Huawei or Honor device with HMS Core and the Push Kit library in your app, it uses Huawei Push Kit. On iPhone, iPad and Mac it always uses APNs directly, with no Firebase in between.</span><span data-ar>على أندرويد، تفحص Wasla الجهاز وقت التشغيل. إذا كانت خدمات Google Play وFirebase متاحة تستخدم FCM. وإلا، على أجهزة هواوي أو هونر التي عليها HMS Core ومكتبة Push Kit موجودة في تطبيقك، تستخدم Huawei Push Kit. وعلى iPhone وiPad وMac تستخدم APNs مباشرة دائمًا، بدون Firebase.</span></p>
+
+<div class="code codetabs reveal"><div class="code-head"><div class="ctabs" role="tablist"><button class="ctab" type="button" role="tab" aria-selected="true" data-key="flutter">Flutter</button><button class="ctab" type="button" role="tab" aria-selected="false" data-key="android">Android</button><button class="ctab" type="button" role="tab" aria-selected="false" data-key="ios-macos">iOS / macOS</button><span class="ind" aria-hidden="true"></span></div><button class="copy" type="button" aria-label="Copy code">Copy</button></div><div class="ctpanel on" role="tabpanel" data-key="flutter"><pre class="lang-dart"><code><span class="ln" style="--l:1"><span class="k">final</span> reg = <span class="k">await</span> <span class="t">Wasla</span>.<span class="f">init</span>();          <span class="c">// asks permission, returns null if no push channel</span></span><span class="ln" style="--l:2"><span class="k">if</span> (reg != <span class="k">null</span>) <span class="k">await</span> api.<span class="f">saveDevice</span>(reg.<span class="f">toJson</span>());</span></code></pre></div><div class="ctpanel" role="tabpanel" data-key="android"><pre class="lang-kotlin"><code><span class="ln" style="--l:1">lifecycleScope.launch {</span><span class="ln" style="--l:2">    <span class="k">val</span> reg = <span class="t">Wasla</span>.<span class="k">init</span>(<span class="k">this</span><span class="a">@MainActivity</span>) <span class="c">// null: no push channel on this device</span></span><span class="ln" style="--l:3">    reg?.let { api.<span class="f">saveDevice</span>(it.<span class="f">toJson</span>()) }</span><span class="ln" style="--l:4">}</span></code></pre></div><div class="ctpanel" role="tabpanel" data-key="ios-macos"><pre class="lang-swift"><code><span class="ln" style="--l:1"><span class="k">let</span> reg = <span class="k">try</span> <span class="k">await</span> <span class="t">Wasla</span>.shared.<span class="f">register</span>() <span class="c">// asks permission, returns the APNs registration</span></span><span class="ln" style="--l:2"><span class="k">try</span> <span class="k">await</span> api.<span class="f">saveDevice</span>(reg.<span class="f">toJSON</span>())</span></code></pre></div></div>
+
+<h3 id="2-you-store-the-registration"><span data-en>2. You store the registration</span><span data-ar>2. تخزين التسجيل</span><a class="anchor" href="#2-you-store-the-registration" aria-label="Link to this section">#</a></h3>
+<p><span data-en>Every client returns the same JSON shape. Save it as it is, next to the signed-in user. A user can have several devices.</span><span data-ar>كل مكتبات التطبيق ترجع نفس شكل الـ JSON. احفظه كما هو مع المستخدم المسجّل. المستخدم الواحد قد يملك أكثر من جهاز.</span></p>
+
+<div class="code reveal"><div class="code-head"><span class="code-title">registration.json</span><button class="copy" type="button" aria-label="Copy code">Copy</button></div><pre class="lang-json"><code><span class="ln" style="--l:1">{ <span class="a">"provider"</span>: <span class="s">"apns"</span>, <span class="a">"token"</span>: <span class="s">"80f1c2…"</span>, <span class="a">"env"</span>: <span class="s">"sandbox"</span> }</span></code></pre></div>
+
+<p><span data-en><code>provider</code> is <code>fcm</code>, <code>hms</code> or <code>apns</code>. <code>env</code> is only sent by Apple clients: <code>sandbox</code> for development builds, <code>production</code> for TestFlight and App Store builds. See the <a href="/docs/reference/device/">device registration reference</a>.</span><span data-ar>قيمة <code>provider</code> هي <code>fcm</code> أو <code>hms</code> أو <code>apns</code>. أما <code>env</code> فترسلها مكتبات أبل فقط: <code>sandbox</code> لنسخ التطوير و<code>production</code> لنسخ TestFlight وApp Store. راجع <a href="/docs/reference/device/">مرجع تسجيل الجهاز</a>.</span></p>
+
+<h3 id="3-your-server-sends"><span data-en>3. Your server sends</span><span data-ar>3. سيرفرك يرسل</span><a class="anchor" href="#3-your-server-sends" aria-label="Link to this section">#</a></h3>
+<p><span data-en>Create one <code>Wasla</code> instance with the credentials of the providers you use, then pass it the stored device and a message. The SDK picks the right push service from <code>provider</code>.</span><span data-ar>أنشئ نسخة واحدة من <code>Wasla</code> بمفاتيح الخدمات التي تستخدمها، ثم مرّر لها الجهاز المخزّن والرسالة. تختار المكتبة خدمة الإشعارات الصحيحة من قيمة <code>provider</code>.</span></p>
+
+<div class="code codetabs reveal"><div class="code-head"><div class="ctabs" role="tablist"><button class="ctab" type="button" role="tab" aria-selected="true" data-key="node-js">Node.js</button><button class="ctab" type="button" role="tab" aria-selected="false" data-key="php">PHP</button><button class="ctab" type="button" role="tab" aria-selected="false" data-key="python">Python</button><button class="ctab" type="button" role="tab" aria-selected="false" data-key="go">Go</button><span class="ind" aria-hidden="true"></span></div><button class="copy" type="button" aria-label="Copy code">Copy</button></div><div class="ctpanel on" role="tabpanel" data-key="node-js"><pre class="lang-js"><code><span class="ln" style="--l:1"><span class="k">import</span> { <span class="t">Wasla</span> } <span class="k">from</span> <span class="s">"@todiai/wasla"</span>;</span><span class="ln" style="--l:2"></span><span class="ln" style="--l:3"><span class="k">const</span> wasla = <span class="k">new</span> <span class="f">Wasla</span>({ fcm: { serviceAccount: <span class="s">"./firebase-service-account.json"</span> } });</span><span class="ln" style="--l:4"><span class="k">const</span> result = <span class="k">await</span> wasla.<span class="f">send</span>(device, { title: <span class="s">"Your order arrived"</span>, body: <span class="s">"Order #7 is at your door"</span> });</span><span class="ln" style="--l:5"><span class="k">if</span> (result.invalidToken) <span class="k">await</span> db.devices.<span class="f">delete</span>(device.token);</span></code></pre></div><div class="ctpanel" role="tabpanel" data-key="php"><pre class="lang-php"><code><span class="ln" style="--l:1"><span class="k">use</span> <span class="t">Todi</span>\<span class="t">Wasla</span>\<span class="t">Wasla</span>;</span><span class="ln" style="--l:2"><span class="k">use</span> <span class="t">Todi</span>\<span class="t">Wasla</span>\<span class="t">Provider</span>\<span class="t">FcmProvider</span>;</span><span class="ln" style="--l:3"></span><span class="ln" style="--l:4"><span class="v">$wasla</span> = <span class="k">new</span> <span class="f">Wasla</span>(fcm: <span class="k">new</span> <span class="f">FcmProvider</span>(<span class="s">'/secure/firebase-service-account.json'</span>));</span><span class="ln" style="--l:5"><span class="v">$result</span> = <span class="v">$wasla</span>-&gt;<span class="f">send</span>(<span class="v">$device</span>, [<span class="s">'title'</span> =&gt; <span class="s">'Your order arrived'</span>, <span class="s">'body'</span> =&gt; <span class="s">'Order #7 is at your door'</span>]);</span><span class="ln" style="--l:6"><span class="k">if</span> (<span class="v">$result</span>-&gt;invalidToken) { <span class="c">/* delete the device */</span> }</span></code></pre></div><div class="ctpanel" role="tabpanel" data-key="python"><pre class="lang-python"><code><span class="ln" style="--l:1"><span class="k">from</span> wasla <span class="k">import</span> <span class="t">Wasla</span>, <span class="t">FcmProvider</span></span><span class="ln" style="--l:2"></span><span class="ln" style="--l:3">wasla = <span class="f">Wasla</span>(fcm=<span class="f">FcmProvider</span>(service_account=<span class="s">"firebase-service-account.json"</span>))</span><span class="ln" style="--l:4">result = <span class="k">await</span> wasla.<span class="f">send</span>(device, {<span class="s">"title"</span>: <span class="s">"Your order arrived"</span>, <span class="s">"body"</span>: <span class="s">"Order #7 is at your door"</span>})</span><span class="ln" style="--l:5"><span class="k">if</span> result.invalid_token:</span><span class="ln" style="--l:6">    <span class="k">await</span> db.<span class="f">delete_device</span>(device)</span></code></pre></div><div class="ctpanel" role="tabpanel" data-key="go"><pre class="lang-go"><code><span class="ln" style="--l:1">fcm, <span class="k">err</span> := wasla.<span class="f">FCMFromFile</span>(<span class="s">"firebase-service-account.json"</span>)</span><span class="ln" style="--l:2">w, <span class="k">err</span> := wasla.<span class="f">New</span>(wasla.<span class="t">Config</span>{<span class="t">FCM</span>: fcm})</span><span class="ln" style="--l:3"></span><span class="ln" style="--l:4">r := w.<span class="f">Send</span>(ctx, device, wasla.<span class="t">Message</span>{<span class="t">Title</span>: <span class="s">"Your order arrived"</span>, <span class="t">Body</span>: <span class="s">"Order #7 is at your door"</span>})</span><span class="ln" style="--l:5"><span class="k">if</span> r.<span class="t">InvalidToken</span> { <span class="c">/* delete the device */</span> }</span></code></pre></div></div>
+
+<h3 id="4-the-device-shows-it"><span data-en>4. The device shows it</span><span data-ar>4. الجهاز يعرض الإشعار</span><a class="anchor" href="#4-the-device-shows-it" aria-label="Link to this section">#</a></h3>
+<p><span data-en>Visible notifications are shown by the operating system, even when your app is closed. When the app is running, Wasla hands you the message; when the user taps a notification, Wasla tells you which one, so you can open the right screen. See <a href="/docs/guides/deep-links/">Deep links and taps</a>.</span><span data-ar>الإشعارات المرئية يعرضها نظام التشغيل حتى لو كان التطبيق مغلقًا. وعندما يعمل التطبيق، تسلّمك Wasla الرسالة، وعندما يضغط المستخدم على إشعار، تخبرك Wasla بأي إشعار تم الضغط عليه لتفتح الشاشة المناسبة. راجع <a href="/docs/guides/deep-links/">الروابط العميقة والضغط</a>.</span></p>
+
+<h2 id="choose-your-platform"><span data-en>Choose your platform</span><span data-ar>اختر المنصة</span><a class="anchor" href="#choose-your-platform" aria-label="Link to this section">#</a></h2>
+<p><span data-en>You need one package in the app and one on the server. They are independent: any client works with any server SDK.</span><span data-ar>تحتاج مكتبة واحدة في التطبيق ومكتبة واحدة على السيرفر. كل منهما مستقلة: أي مكتبة تطبيق تعمل مع أي مكتبة سيرفر.</span></p>
+
+<h3 id="in-the-app"><span data-en>In the app</span><span data-ar>في التطبيق</span><a class="anchor" href="#in-the-app" aria-label="Link to this section">#</a></h3>
+<div class="grid">
+  <a class="card" href="/docs/flutter/"><span class="ico">◆</span><h3>Flutter</h3><p><span data-en>Android (FCM and Huawei), iOS and macOS with one Dart API.</span><span data-ar>أندرويد (FCM وهواوي) وiOS وmacOS بواجهة Dart واحدة.</span></p><span class="go"><span data-en>Flutter guide →</span><span data-ar>دليل Flutter ←</span></span></a>
+  <a class="card" href="/docs/android/"><span class="ico">▲</span><h3><span data-en>Android (Kotlin / Java)</span><span data-ar>أندرويد (Kotlin / Java)</span></h3><p><span data-en>FCM on Google devices, Push Kit on Huawei. One APK for both stores.</span><span data-ar>FCM على أجهزة جوجل وPush Kit على هواوي. ملف APK واحد للمتجرين.</span></p><span class="go"><span data-en>Android guide →</span><span data-ar>دليل أندرويد ←</span></span></a>
+  <a class="card" href="/docs/ios/"><span class="ico">◎</span><h3><span data-en>iOS and macOS (Swift)</span><span data-ar>iOS وmacOS (Swift)</span></h3><p><span data-en>APNs directly, with sandbox and production detected for you.</span><span data-ar>APNs مباشرة، مع تحديد بيئة sandbox أو production تلقائيًا.</span></p><span class="go"><span data-en>Swift guide →</span><span data-ar>دليل Swift ←</span></span></a>
+</div>
+
+<h3 id="on-your-server"><span data-en>On your server</span><span data-ar>على السيرفر</span><a class="anchor" href="#on-your-server" aria-label="Link to this section">#</a></h3>
+<div class="grid four">
+  <a class="card" href="/docs/server/node/"><h3>Node.js</h3><p><span data-en>Node 20+, zero dependencies.</span><span data-ar>Node 20 أو أحدث، بدون أي اعتماديات.</span></p><span class="go">→</span></a>
+  <a class="card" href="/docs/server/php/"><h3>PHP</h3><p><span data-en>PHP 8.1+, Laravel, Symfony.</span><span data-ar>PHP 8.1 أو أحدث، Laravel وSymfony.</span></p><span class="go">→</span></a>
+  <a class="card" href="/docs/server/python/"><h3>Python</h3><p><span data-en>Async and sync, FastAPI, Django.</span><span data-ar>غير متزامن ومتزامن، FastAPI وDjango.</span></p><span class="go">→</span></a>
+  <a class="card" href="/docs/server/go/"><h3>Go</h3><p><span data-en>Go 1.22+, standard library only.</span><span data-ar>Go 1.22 أو أحدث، المكتبة القياسية فقط.</span></p><span class="go">→</span></a>
+</div>
+
+<h3 id="provider-accounts"><span data-en>Provider accounts</span><span data-ar>حسابات خدمات الإشعارات</span><a class="anchor" href="#provider-accounts" aria-label="Link to this section">#</a></h3>
+<p><span data-en>Set up only the providers you need. Each guide covers both the app side and the credentials your server needs.</span><span data-ar>أعدّ الخدمات التي تحتاجها فقط. كل دليل يشرح جزء التطبيق والمفاتيح التي يحتاجها السيرفر.</span></p>
+<div class="grid">
+  <a class="card" href="/docs/setup/firebase/"><h3>Firebase (FCM)</h3><p><span data-en><code>google-services.json</code> and a service account.</span><span data-ar>ملف <code>google-services.json</code> وحساب خدمة (service account).</span></p><span class="go">→</span></a>
+  <a class="card" href="/docs/setup/huawei/"><h3>Huawei Push Kit</h3><p><span data-en>AppGallery Connect app id and secret.</span><span data-ar>معرّف التطبيق والسر من AppGallery Connect.</span></p><span class="go">→</span></a>
+  <a class="card" href="/docs/setup/apple/"><h3>Apple (APNs)</h3><p><span data-en>A <code>.p8</code> key, Key ID, Team ID and bundle id.</span><span data-ar>مفتاح <code>.p8</code> وKey ID وTeam ID وbundle id.</span></p><span class="go">→</span></a>
+</div>
+
+<h2 id="what-wasla-does-not-do"><span data-en>What Wasla does not do</span><span data-ar>ما لا تفعله Wasla</span><a class="anchor" href="#what-wasla-does-not-do" aria-label="Link to this section">#</a></h2>
+<ul>
+  <li><span data-en>It is not a hosted service. There is no dashboard, no queue and no per-message fee. Scheduling, segments and retries are up to your server.</span><span data-ar>ليست خدمة مستضافة: لا توجد لوحة تحكم ولا طابور رسائل ولا رسوم على كل رسالة. الجدولة وتقسيم المستخدمين وإعادة المحاولة مسؤولية سيرفرك.</span></li>
+  <li><span data-en>It does not replace Firebase on Google devices: FCM is still the channel there. Wasla adds Huawei and direct APNs behind the same API.</span><span data-ar>لا تستبدل Firebase على أجهزة جوجل: يبقى FCM هو القناة هناك. تضيف Wasla هواوي وAPNs المباشر خلف نفس الواجهة.</span></li>
+  <li><span data-en>Silent (data-only) messages are best effort on every platform. Use a visible notification for anything the user must see. See <a href="/docs/guides/silent-and-data/">Silent and data messages</a>.</span><span data-ar>الرسائل الصامتة (بيانات فقط) غير مضمونة الوصول على أي منصة. استخدم إشعارًا مرئيًا لكل ما يجب أن يراه المستخدم. راجع <a href="/docs/guides/silent-and-data/">الرسائل الصامتة ورسائل البيانات</a>.</span></li>
+</ul>
+
+<div class="callout tip"><p><span data-en><b>Do you need Wasla?</b> If your app does not target Huawei devices, Firebase alone already covers Android and iOS. Wasla earns its place when you want Huawei users too, one Android build for both stores, or one server API for every provider.</span><span data-ar><b>هل تحتاج Wasla؟</b> إذا كان تطبيقك لا يستهدف أجهزة هواوي، فـ Firebase وحده يغطي أندرويد وiOS. تفيدك Wasla عندما تريد مستخدمي هواوي أيضًا، أو نسخة أندرويد واحدة للمتجرين، أو واجهة سيرفر واحدة لكل الخدمات.</span></p></div>
+
+<h2 id="next-steps"><span data-en>Next steps</span><span data-ar>الخطوات التالية</span><a class="anchor" href="#next-steps" aria-label="Link to this section">#</a></h2>
+<ol class="steps">
+  <li><span data-en>Set up the providers you need: <a href="/docs/setup/firebase/">Firebase</a>, <a href="/docs/setup/huawei/">Huawei</a>, <a href="/docs/setup/apple/">Apple</a>.</span><span data-ar>أعدّ الخدمات التي تحتاجها: <a href="/docs/setup/firebase/">Firebase</a> و<a href="/docs/setup/huawei/">هواوي</a> و<a href="/docs/setup/apple/">أبل</a>.</span></li>
+  <li><span data-en>Add the client to your app: <a href="/docs/flutter/">Flutter</a>, <a href="/docs/android/">Android</a> or <a href="/docs/ios/">iOS and macOS</a>.</span><span data-ar>أضف مكتبة التطبيق: <a href="/docs/flutter/">Flutter</a> أو <a href="/docs/android/">أندرويد</a> أو <a href="/docs/ios/">iOS وmacOS</a>.</span></li>
+  <li><span data-en>Send your first push from your server, then follow <a href="/docs/guides/testing/">Testing pushes</a> to check every platform.</span><span data-ar>أرسل أول إشعار من سيرفرك، ثم اتبع دليل <a href="/docs/guides/testing/">اختبار الإشعارات</a> لتتأكد من كل منصة.</span></li>
+</ol>
+
+  </article>
+  <div class="doc-meta">
+    <a href="https://github.com/TodiDigitalServices/wasla/edit/main/site/content/docs/index.html" class="edit">✎ <span data-en>Edit this page on GitHub</span><span data-ar>عدّل هذه الصفحة على GitHub</span></a>
+    <a href="https://github.com/TodiDigitalServices/wasla/issues/new/choose"><span data-en>Report a problem with this page</span><span data-ar>أبلغ عن مشكلة في هذه الصفحة</span></a>
+  </div>
+  <nav class="pager reveal" aria-label="Previous and next"><span></span><a class="next" href="/docs/flutter/"><small><span data-en>Next</span><span data-ar>التالي</span></small><span><span data-en>Flutter</span><span data-ar>Flutter</span></span></a></nav>
+</main>
+<aside class="toc" aria-label="On this page"><div class="toc-inner"><p class="toc-title"><span data-en>On this page</span><span data-ar>في هذه الصفحة</span></p><ul id="toc"></ul></div></aside>
+</div>
+<footer class="site-foot">
+  <div class="wrap fgrid">
+    <div class="fbrand">
+      <a class="brand" href="/"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#2b4bea"/><path d="M16 34l10 10 22-24" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Wasla</span></a>
+      <p><span data-en>One API for push notifications on every device. Open source, self-hosted, no middleman.</span><span data-ar>واجهة واحدة للإشعارات على كل الأجهزة. مفتوحة المصدر، تعمل على سيرفرك، وبدون وسيط.</span></p>
+      <p class="todi"><span data-en>A project by</span><span data-ar>مشروع من</span> <a href="https://todiai.com">Todi Digital Services</a></p>
+    </div>
+    <div class="fcol"><h4><span data-en>Docs</span><span data-ar>التوثيق</span></h4><a href="/docs/"><span data-en>Getting started</span><span data-ar>البداية</span></a><a href="/docs/flutter/">Flutter</a><a href="/docs/android/"><span data-en>Android</span><span data-ar>أندرويد</span></a><a href="/docs/ios/">iOS · macOS</a><a href="/docs/server/node/"><span data-en>Server SDKs</span><span data-ar>مكتبات السيرفر</span></a></div>
+    <div class="fcol"><h4><span data-en>Resources</span><span data-ar>مصادر</span></h4><a href="/docs/reference/message/"><span data-en>Reference</span><span data-ar>المرجع</span></a><a href="/docs/faq/"><span data-en>FAQ</span><span data-ar>أسئلة شائعة</span></a><a href="/changelog/"><span data-en>Changelog</span><span data-ar>سجل التغييرات</span></a><a href="https://github.com/TodiDigitalServices/wasla">GitHub</a><a href="https://pub.dev/packages/wasla">pub.dev</a></div>
+    <div class="fcol"><h4>Todi</h4><a href="/about/"><span data-en>About</span><span data-ar>عن المشروع</span></a><a href="/contact/"><span data-en>Contact</span><span data-ar>تواصل معنا</span></a><a href="https://todiai.com">todiai.com</a><a href="mailto:contact@todiai.com">contact@todiai.com</a><a href="https://github.com/TodiDigitalServices/wasla/blob/main/NOTICE"><span data-en>License and NOTICE</span><span data-ar>الرخصة وملف NOTICE</span></a></div>
+  </div>
+  <div class="wrap fbottom">
+    <span>© 2026 Todi Digital Services · Apache-2.0</span>
+    <span><a href="https://www.npmjs.com/package/@todiai/wasla">npm</a> · <a href="https://packagist.org/packages/todiai/wasla">Packagist</a> · <a href="https://pypi.org/project/todiai-wasla/">PyPI</a> · <a href="https://pkg.go.dev/github.com/TodiDigitalServices/wasla/server-go">pkg.go.dev</a></span>
+  </div>
+</footer>
+</body>
+</html>
