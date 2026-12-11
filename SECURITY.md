@@ -12,7 +12,7 @@ Report it privately in one of two ways:
 
 Include what you can of the following:
 
-- the package and version (for example `@todiai/wasla` 0.1.0),
+- the package and version (for example `@todiai/wasla` 0.1.2),
 - what an attacker could do,
 - steps or a small example that reproduces the problem,
 - any fix you have in mind.

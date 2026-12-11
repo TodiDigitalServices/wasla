@@ -1,6 +1,6 @@
 {
   "name": "@todiai/wasla",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "description": "One API to send push notifications to every device: FCM, Huawei HMS Push Kit and APNs. Self-hosted, zero dependencies.",
   "type": "module",
   "main": "./dist/index.js",

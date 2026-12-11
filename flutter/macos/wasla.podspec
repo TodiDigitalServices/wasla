@@ -4,7 +4,7 @@
 #
 Pod::Spec.new do |s|
   s.name             = 'wasla'
-  s.version          = '0.1.0'
+  s.version          = '0.1.2'
   s.summary          = 'One API for push notifications: APNs on macOS.'
   s.description      = <<-DESC
 Wasla: push notifications for Flutter on Google, Huawei and Apple devices.

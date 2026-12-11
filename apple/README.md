@@ -30,7 +30,7 @@ Xcode: **File > Add Package Dependencies**, enter `https://github.com/TodiDigita
 `Wasla` library. Or in `Package.swift`:
 
 ```swift
-.package(url: "https://github.com/TodiDigitalServices/wasla", from: "0.1.0")
+.package(url: "https://github.com/TodiDigitalServices/wasla", from: "0.1.2")
 ```
 
 Turn on the **Push Notifications** capability for your target.

@@ -1,6 +1,6 @@
 name: wasla
 description: "One API for push notifications on every device. Picks FCM, Huawei HMS Push Kit or APNs at runtime; one Android build for Google Play and AppGallery."
-version: 0.1.0
+version: 0.1.2
 homepage: https://github.com/TodiDigitalServices/wasla
 repository: https://github.com/TodiDigitalServices/wasla/tree/main/flutter
 issue_tracker: https://github.com/TodiDigitalServices/wasla/issues

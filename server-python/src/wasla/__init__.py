@@ -12,7 +12,7 @@ from .providers.hms import HmsProvider
 from .types import Device, Message, Provider, PushProvider, SendResult
 from .wasla import Wasla, invalid_tokens
 
-__version__ = "0.1.0"
+__version__ = "0.1.2"
 
 __all__ = [
     "ApnsProvider",

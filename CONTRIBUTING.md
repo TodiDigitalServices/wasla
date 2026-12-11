@@ -10,7 +10,7 @@ By taking part you agree to the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## How the repository is laid out
 
-Wasla is one repository with seven packages. Each has its own version, changelog and tests.
+Wasla is one repository with seven packages. They share one version number; each has its own changelog and tests.
 
 | Folder | Package | Published to |
 |---|---|---|
@@ -80,16 +80,19 @@ Apple project.
 
 ## Releases
 
-Maintainers publish releases. Each package is versioned on its own and follows
-[semantic versioning](https://semver.org); while a package is at 0.x, a minor version may contain breaking
+Maintainers publish releases. **All seven packages share one version number** and are released together, so
+`0.1.2` of the Flutter plugin works with `0.1.2` of every server SDK. Versions follow
+[semantic versioning](https://semver.org); while Wasla is at 0.x, a minor version may contain breaking
 changes, and the changelog says so.
 
-| Package | Release tag |
+A release sets the same version in every package manifest, adds an entry to every `CHANGELOG.md`, and then:
+
+| Package | How it is published |
 |---|---|
-| Android, Swift, PHP | `vX.Y.Z` |
-| Go | `server-go/vX.Y.Z` |
-| Python | `server-python/vX.Y.Z` (publishes to PyPI from CI) |
-| Node.js, Flutter | published by a maintainer with `npm publish` and `flutter pub publish` |
+| Android, Swift, PHP | the tag `vX.Y.Z` (JitPack, Swift Package Manager and Packagist read it) |
+| Go | the tag `server-go/vX.Y.Z` |
+| Python | the tag `server-python/vX.Y.Z` (CI publishes to PyPI) |
+| Node.js, Flutter | a maintainer runs `npm publish` and `flutter pub publish` |
 
 Release tags cannot be moved or deleted.
 
