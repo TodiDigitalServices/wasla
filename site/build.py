@@ -361,6 +361,10 @@ def transform(src: str) -> str:
         tag, attr_s, inner = m.group(1), m.group(2), m.group(3)
         if "id=" in attr_s:
             return m.group()
+        # A heading inside a link (e.g. a card) gets no anchor: nested links break the layout.
+        before = m.string[:m.start()]
+        if len(re.findall(r"<a\b", before)) > before.count("</a>"):
+            return m.group()
         en_only = re.sub(r"<span data-ar>[\s\S]*?</span>", "", inner)
         base = slug(re.sub(r"\x00(\d+)\x00", lambda x: stash[int(x.group(1))], en_only))
         hid, n = base, 2
