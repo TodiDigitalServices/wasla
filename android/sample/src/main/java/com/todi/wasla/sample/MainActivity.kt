@@ -66,7 +66,7 @@ class MainActivity : Activity() {
             setPadding(pad, pad * 3, pad, pad)
         }
         root.addView(TextView(this).apply {
-            text = "Wasla · واصلة (native)"
+            text = "Wasla (native)"
             textSize = 22f
         })
         status = TextView(this).apply {

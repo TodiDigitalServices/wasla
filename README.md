@@ -6,7 +6,7 @@
 
 **One API to deliver push notifications to every device.** Open source, self-hosted, no middleman.
 
-> *Wasla* (واصلة) is Arabic for "it arrived." Your notification gets there, whatever the device.
+> *Wasla* is Arabic for "it arrived." Your notification gets there, whatever the device.
 
 Wasla picks the right push channel for each device at runtime:
 

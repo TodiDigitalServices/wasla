@@ -67,7 +67,7 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     final reg = _registration;
     return Scaffold(
-      appBar: AppBar(title: const Text('Wasla · واصلة')),
+      appBar: AppBar(title: const Text('Wasla')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

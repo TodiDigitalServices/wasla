@@ -18,7 +18,7 @@ struct ContentView: View {
         }
       }
     }
-    .navigationTitle("Wasla · واصلة")
+    .navigationTitle("Wasla")
     .task { await setUp() }
   }
 

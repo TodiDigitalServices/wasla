@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wasla · One API for push notifications on every device</title>
 <meta name="description" content="Open-source push notifications for Flutter, Android, iOS and macOS. FCM on Google devices, Huawei Push Kit on Huawei, APNs on Apple. Server SDKs for Node.js, PHP, Python and Go.">
-<meta property="og:title" content="Wasla · واصلة">
+<meta property="og:title" content="Wasla">
 <meta property="og:description" content="One API for push notifications on every device: FCM, Huawei HMS Push Kit and APNs. Open source, self-hosted.">
 <meta property="og:url" content="https://wasla.todiai.com">
 <meta name="theme-color" content="#f6f6f2">
@@ -111,7 +111,7 @@
   <div class="wrap">
     <a class="brand" href="#">
       <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#2b4bea"/><path d="M16 34l10 10 22-24" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      Wasla <small>واصلة · by Todi</small>
+      Wasla <small>by Todi</small>
     </a>
     <nav>
       <a class="hide-sm" href="#install"><span data-en>Install</span><span data-ar>التثبيت</span></a>
@@ -134,7 +134,7 @@
     </h1>
     <p class="lead">
       <span data-en>Wasla picks the right push channel at runtime: Firebase on Google devices, Huawei Push Kit on Huawei, APNs on Apple. One Android build for Google Play and AppGallery. Send from your own server with one call.</span>
-      <span data-ar>واصلة بتختار قناة الإشعارات الصح وقت التشغيل: Firebase على أجهزة جوجل، وHuawei Push Kit على هواوي، وAPNs على أبل. نسخة أندرويد واحدة لـ Google Play وAppGallery، وإرسال من سيرفرك بسطر واحد.</span>
+      <span data-ar>Wasla بتختار قناة الإشعارات الصح وقت التشغيل: Firebase على أجهزة جوجل، وHuawei Push Kit على هواوي، وAPNs على أبل. نسخة أندرويد واحدة لـ Google Play وAppGallery، وإرسال من سيرفرك بسطر واحد.</span>
     </p>
     <div class="cta">
       <a class="btn primary" href="#install"><span data-en>Get started</span><span data-ar>ابدأ دلوقتي</span></a>
@@ -154,10 +154,10 @@
 
   <section>
     <div class="wrap">
-      <h2><span data-en>Why Wasla</span><span data-ar>ليه واصلة</span></h2>
+      <h2><span data-en>Why Wasla</span><span data-ar>ليه Wasla</span></h2>
       <p class="sub"><span data-en>Built for apps that ship to Google Play, Huawei AppGallery and the App Store at the same time.</span><span data-ar>معمولة للتطبيقات اللي بتنزل على Google Play وHuawei AppGallery وApp Store في نفس الوقت.</span></p>
       <div class="grid">
-        <div class="card"><h3><span data-en>One build, every store</span><span data-ar>نسخة واحدة لكل المتاجر</span></h3><p><span data-en>FCM and Huawei Push Kit live in the same APK. Wasla checks the device and uses the one that works.</span><span data-ar>FCM وHuawei Push Kit في نفس الـ APK، وواصلة بتشوف الجهاز وتستخدم اللي شغال عليه.</span></p></div>
+        <div class="card"><h3><span data-en>One build, every store</span><span data-ar>نسخة واحدة لكل المتاجر</span></h3><p><span data-en>FCM and Huawei Push Kit live in the same APK. Wasla checks the device and uses the one that works.</span><span data-ar>FCM وHuawei Push Kit في نفس الـ APK، وWasla بتشوف الجهاز وتستخدم اللي شغال عليه.</span></p></div>
         <div class="card"><h3><span data-en>Self-hosted</span><span data-ar>على سيرفرك</span></h3><p><span data-en>No middleman, no dashboard, no per-message fees. Your keys and your users' tokens stay on your server.</span><span data-ar>من غير وسيط ولا اشتراك ولا رسوم على كل رسالة. مفاتيحك وتوكنات المستخدمين عندك انت.</span></p></div>
         <div class="card"><h3><span data-en>Same shape everywhere</span><span data-ar>نفس الشكل في كل حتة</span></h3><p><span data-en>Every client returns <code>{provider, token}</code>. Every server SDK accepts it as-is and tells you which tokens are dead.</span><span data-ar>كل تطبيق بيرجّع <code>{provider, token}</code>، وكل سيرفر بياخده زي ما هو وبيقولك أنهي توكنات ماتت.</span></p></div>
         <div class="card"><h3><span data-en>Taps and deep links</span><span data-ar>الضغط على الإشعار</span></h3><p><span data-en>One stream for foreground messages, one for taps, and the message that launched the app.</span><span data-ar>حدث للرسايل والتطبيق مفتوح، وحدث للضغط على الإشعار، والإشعار اللي فتح التطبيق.</span></p></div>
@@ -214,7 +214,7 @@ Wasla.shared.onOpened = { message <span class="k">in</span> <span class="f">open
   <section id="server">
     <div class="wrap">
       <h2><span data-en>On your server</span><span data-ar>على السيرفر</span></h2>
-      <p class="sub"><span data-en>Store what the app sent you. Send with one call. Delete the tokens Wasla reports as dead.</span><span data-ar>خزّن اللي التطبيق بعتهولك، وابعت بسطر واحد، وامسح التوكنات اللي واصلة تقولك إنها ماتت.</span></p>
+      <p class="sub"><span data-en>Store what the app sent you. Send with one call. Delete the tokens Wasla reports as dead.</span><span data-ar>خزّن اللي التطبيق بعتهولك، وابعت بسطر واحد، وامسح التوكنات اللي Wasla تقولك إنها ماتت.</span></p>
       <div class="tabs" role="tablist" data-group="server">
         <button class="tab" role="tab" aria-selected="true" data-tab="node">Node.js</button>
         <button class="tab" role="tab" aria-selected="false" data-tab="php">PHP</button>
@@ -293,16 +293,16 @@ res := w.<span class="f">Send</span>(ctx, device, wasla.Message{Title: <span cla
   <section id="faq" class="faq">
     <div class="wrap">
       <h2><span data-en>Questions</span><span data-ar>أسئلة</span></h2>
-      <details><summary><span data-en>Do I need Wasla if my app is not on Huawei?</span><span data-ar>محتاج واصلة لو تطبيقي مش على هواوي؟</span></summary><p><span data-en>Not necessarily. Firebase alone covers Android with Google services and iOS. Wasla earns its place when you want Huawei users too, one Android build for both stores, or one server API for every provider.</span><span data-ar>مش لازم. Firebase لوحده بيغطي أندرويد اللي عليه خدمات جوجل والآيفون. واصلة بتفرق لما تكون عايز مستخدمين هواوي كمان، أو نسخة أندرويد واحدة للمتجرين، أو سيرفر واحد لكل المنصات.</span></p></details>
-      <details><summary><span data-en>Does Wasla send my messages through Todi?</span><span data-ar>الرسايل بتعدّي على سيرفرات Todi؟</span></summary><p><span data-en>No. Wasla is a library, not a service. Your server talks straight to Google, Huawei and Apple with your own credentials.</span><span data-ar>لأ. واصلة مكتبة مش خدمة. سيرفرك بيكلم جوجل وهواوي وأبل مباشرة بمفاتيحك انت.</span></p></details>
+      <details><summary><span data-en>Do I need Wasla if my app is not on Huawei?</span><span data-ar>محتاج Wasla لو تطبيقي مش على هواوي؟</span></summary><p><span data-en>Not necessarily. Firebase alone covers Android with Google services and iOS. Wasla earns its place when you want Huawei users too, one Android build for both stores, or one server API for every provider.</span><span data-ar>مش لازم. Firebase لوحده بيغطي أندرويد اللي عليه خدمات جوجل والآيفون. Wasla بتفرق لما تكون عايز مستخدمين هواوي كمان، أو نسخة أندرويد واحدة للمتجرين، أو سيرفر واحد لكل المنصات.</span></p></details>
+      <details><summary><span data-en>Does Wasla send my messages through Todi?</span><span data-ar>الرسايل بتعدّي على سيرفرات Todi؟</span></summary><p><span data-en>No. Wasla is a library, not a service. Your server talks straight to Google, Huawei and Apple with your own credentials.</span><span data-ar>لأ. Wasla مكتبة مش خدمة. سيرفرك بيكلم جوجل وهواوي وأبل مباشرة بمفاتيحك انت.</span></p></details>
       <details><summary><span data-en>Will it get my app rejected from Google Play or AppGallery?</span><span data-ar>هل ممكن يترفض تطبيقي من Google Play أو AppGallery؟</span></summary><p><span data-en>Shipping both SDKs in one build is common practice. Huawei's SDK is optional and only used on Huawei devices; nothing asks the user to install anything.</span><span data-ar>وجود الاتنين في نفس النسخة شائع. مكتبة هواوي اختيارية وبتشتغل على أجهزة هواوي بس، ومفيش حاجة بتطلب من المستخدم ينزّل أي حاجة.</span></p></details>
-      <details><summary><span data-en>Can I use it in a commercial app?</span><span data-ar>ينفع أستخدمها في تطبيق تجاري؟</span></summary><p><span data-en>Yes. Wasla is Apache-2.0. Keep the credit from the NOTICE file in your app's open-source licenses screen.</span><span data-ar>أيوه. واصلة رخصتها Apache-2.0. بس سيب الشكر اللي في ملف NOTICE في شاشة التراخيص بتاعة تطبيقك.</span></p></details>
+      <details><summary><span data-en>Can I use it in a commercial app?</span><span data-ar>ينفع أستخدمها في تطبيق تجاري؟</span></summary><p><span data-en>Yes. Wasla is Apache-2.0. Keep the credit from the NOTICE file in your app's open-source licenses screen.</span><span data-ar>أيوه. Wasla رخصتها Apache-2.0. بس سيب الشكر اللي في ملف NOTICE في شاشة التراخيص بتاعة تطبيقك.</span></p></details>
     </div>
   </section>
   <section id="contact" class="alt contact">
     <div class="wrap">
       <h2><span data-en>Need help?</span><span data-ar>محتاج مساعدة؟</span></h2>
-      <p class="sub" style="margin-inline:auto"><span data-en>Found a bug or need help adding Wasla to your app? Open an issue on GitHub or email the Todi team.</span><span data-ar>لقيت مشكلة أو محتاج مساعدة تضيف واصلة لتطبيقك؟ افتح issue على GitHub أو ابعت لفريق Todi.</span></p>
+      <p class="sub" style="margin-inline:auto"><span data-en>Found a bug or need help adding Wasla to your app? Open an issue on GitHub or email the Todi team.</span><span data-ar>لقيت مشكلة أو محتاج مساعدة تضيف Wasla لتطبيقك؟ افتح issue على GitHub أو ابعت لفريق Todi.</span></p>
       <p><a class="mail" href="mailto:contact@todiai.com?subject=Wasla">contact@todiai.com</a></p>
       <div class="cta" style="margin-top:20px">
         <a class="btn primary" href="https://github.com/TodiDigitalServices/wasla/issues/new/choose"><span data-en>Open an issue</span><span data-ar>افتح issue</span></a>
