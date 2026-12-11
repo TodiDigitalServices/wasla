@@ -5,7 +5,7 @@ plugins {
 
 // JitPack sets GROUP and VERSION; local builds use the defaults.
 group = System.getenv("GROUP") ?: "com.todi"
-version = System.getenv("VERSION") ?: "0.1.1"
+version = System.getenv("VERSION") ?: "0.1.2"
 
 // Keep the published metadata and stdlib readable by apps on Kotlin 2.1 and newer.
 kotlin {

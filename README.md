@@ -68,7 +68,7 @@ flowchart LR
 | | Package | Install | Docs |
 |---|---|---|---|
 | **App** | Flutter (Android, iOS, macOS) | `flutter pub add wasla` | [Guide](https://wasla.todiai.com/docs/flutter/) · [`flutter/`](flutter/) |
-| | Android (Kotlin, Java) | `implementation("com.github.TodiDigitalServices:wasla:v0.1.1")` | [Guide](https://wasla.todiai.com/docs/android/) · [`android/`](android/) |
+| | Android (Kotlin, Java) | `implementation("com.github.TodiDigitalServices:wasla:v0.1.2")` | [Guide](https://wasla.todiai.com/docs/android/) · [`android/`](android/) |
 | | iOS and macOS (Swift) | Swift Package: `https://github.com/TodiDigitalServices/wasla` | [Guide](https://wasla.todiai.com/docs/ios/) · [`apple/`](apple/) |
 | **Server** | Node.js | `npm install @todiai/wasla` | [Guide](https://wasla.todiai.com/docs/server/node/) · [`server-node/`](server-node/) |
 | | PHP (Laravel, Symfony) | `composer require todiai/wasla` | [Guide](https://wasla.todiai.com/docs/server/php/) · [`server-php/`](server-php/) |

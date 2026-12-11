@@ -40,7 +40,7 @@ dependencyResolutionManagement {
 
 // app/build.gradle.kts
 dependencies {
-    implementation("com.github.TodiDigitalServices:wasla:v0.1.1")
+    implementation("com.github.TodiDigitalServices:wasla:v0.1.2")
     implementation("com.huawei.hms:push:6.13.0.302") // optional: enables Huawei Push Kit
 }
 ```

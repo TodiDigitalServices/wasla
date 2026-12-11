@@ -35,7 +35,7 @@ go get github.com/TodiDigitalServices/wasla/server-go
 ```
 
 The Go module lives in the `server-go/` folder of the monorepo, so its versions are tagged
-`server-go/vX.Y.Z` (for example `server-go/v0.1.0`). `go get ...@v0.1.0` resolves those tags.
+`server-go/vX.Y.Z` (for example `server-go/v0.1.2`). `go get ...@v0.1.2` resolves those tags.
 
 ## Usage
 
