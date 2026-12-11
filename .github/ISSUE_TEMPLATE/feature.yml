@@ -1,0 +1,8 @@
+name: Feature request
+description: Suggest a platform, provider or API
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes: { label: What do you need, and why? }
+    validations: { required: true }

@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security issue
+    url: https://github.com/TodiDigitalServices/wasla/security/advisories/new
+    about: Report vulnerabilities privately.
+  - name: Email the Todi team
+    url: mailto:contact@todiai.com
+    about: Questions about using Wasla in your product.
+  - name: Website and docs
+    url: https://wasla.todiai.com
+    about: Install guides for every platform.

@@ -1,0 +1,28 @@
+name: Bug report
+description: Something does not work as documented
+labels: [bug]
+body:
+  - type: dropdown
+    id: package
+    attributes:
+      label: Package
+      options: [Flutter, Android native, iOS / macOS native, Node.js, PHP, Python, Go, Website]
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes: { label: Version, placeholder: "0.1.1" }
+    validations: { required: true }
+  - type: dropdown
+    id: provider
+    attributes:
+      label: Push provider
+      options: [FCM (Google), HMS (Huawei), APNs (Apple), Not sure]
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: Include the device model and OS version. Remove tokens and keys from logs.
+    validations: { required: true }
+  - type: textarea
+    id: repro
+    attributes: { label: Steps or code to reproduce, render: shell }
