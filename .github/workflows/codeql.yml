@@ -10,7 +10,9 @@ permissions:
   contents: read
 concurrency:
   group: codeql-${{ github.ref }}
-  cancel-in-progress: true
+  # Only pull requests cancel older runs. A cancelled scan on main is recorded as a failed
+  # analysis, which shows up as a code scanning configuration error.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   analyze:
