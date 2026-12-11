@@ -23,7 +23,7 @@ and every server SDK accepts it as-is.
 | Platform | Install | Folder |
 |---|---|---|
 | Flutter (Android, iOS, macOS) | `flutter pub add wasla` | [`flutter/`](flutter/) |
-| Android native (Kotlin / Java) | `implementation("com.github.TodiDigitalServices:wasla:v0.1.0")` via JitPack | [`android/`](android/) |
+| Android native (Kotlin / Java) | `implementation("com.github.TodiDigitalServices:wasla:v0.1.1")` via JitPack | [`android/`](android/) |
 | iOS / macOS native (Swift) | Swift Package Manager: `https://github.com/TodiDigitalServices/wasla` | [`apple/`](apple/) |
 
 ### On your server

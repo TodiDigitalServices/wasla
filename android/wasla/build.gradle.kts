@@ -5,7 +5,16 @@ plugins {
 
 // JitPack sets GROUP and VERSION; local builds use the defaults.
 group = System.getenv("GROUP") ?: "com.todi"
-version = System.getenv("VERSION") ?: "0.1.0"
+version = System.getenv("VERSION") ?: "0.1.1"
+
+// Keep the published metadata and stdlib readable by apps on Kotlin 2.1 and newer.
+kotlin {
+    coreLibrariesVersion = "2.1.21"
+    compilerOptions {
+        languageVersion.set(org.jetbrains.kotlin.gradle.dsl.KotlinVersion.KOTLIN_2_1)
+        apiVersion.set(org.jetbrains.kotlin.gradle.dsl.KotlinVersion.KOTLIN_2_1)
+    }
+}
 
 android {
     namespace = "com.todi.wasla.core"
@@ -35,8 +44,8 @@ android {
 dependencies {
     api("com.google.firebase:firebase-messaging:26.0.3")
     implementation("com.google.android.gms:play-services-base:18.11.1")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.11.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2")
 
     // Optional: the app opts in to Huawei by adding com.huawei.hms:push itself.
     compileOnly("com.huawei.hms:push:6.13.0.302")

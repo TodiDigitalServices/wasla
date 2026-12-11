@@ -32,3 +32,8 @@ dependencies {
     // Opt in to Huawei Push Kit. Remove this line to ship a Google-only build.
     implementation("com.huawei.hms:push:6.13.0.302")
 }
+
+// FCM: drop your own google-services.json next to this file (it is gitignored).
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
