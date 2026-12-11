@@ -26,3 +26,7 @@ xcuserdata/
 server-php/vendor/
 server-php/composer.lock
 server-php/.phpunit.cache/
+server-python/.pytest_cache/
+**/__pycache__/
+server-python/dist/
+*.egg-info/

@@ -36,6 +36,8 @@ and every server SDK accepts it as-is.
 |---|---|---|
 | Node.js | `npm install @todiai/wasla` | [`server-node/`](server-node/) |
 | PHP (Laravel, Symfony, plain PHP) | `composer require todiai/wasla` | [`server-php/`](server-php/) |
+| Python (FastAPI, Django, scripts) | `pip install todiai-wasla` | [`server-python/`](server-python/) |
+| Go | `go get github.com/TodiDigitalServices/wasla/server-go` | [`server-go/`](server-go/) |
 
 ## How it works
 
@@ -67,7 +69,7 @@ place when you want Huawei users too, one Android build for both stores, or one 
 
 ## Roadmap
 
-- **v0.1:** Flutter (Android FCM + HMS, iOS + macOS APNs), native Android, native Swift, Node.js and PHP servers
+- **v0.1:** Flutter (Android FCM + HMS, iOS + macOS APNs), native Android, native Swift, Node.js, PHP, Python and Go servers
 - **Next:** Web Push, background data handler in Dart
 - **Later:** React Native, HarmonyOS NEXT
 
@@ -76,4 +78,4 @@ place when you want Huawei users too, one Android build for both stores, or one 
 Apache-2.0. Free for commercial and personal use. If you ship Wasla, keep the [NOTICE](NOTICE) file's credit
 in your open-source licenses screen or documentation, as the license requires.
 
-Made by [Todi](https://github.com/TodiDigitalServices).
+Website: [wasla.todiai.com](https://wasla.todiai.com) · Made by [Todi](https://github.com/TodiDigitalServices).
