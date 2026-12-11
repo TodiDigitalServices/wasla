@@ -9,9 +9,11 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: codeql-${{ github.ref }}
-  # Only pull requests cancel older runs. A cancelled scan on main is recorded as a failed
-  # analysis, which shows up as a code scanning configuration error.
+  # Pull requests: one run per branch, a new push cancels the older run.
+  # main: one group per commit, so runs never cancel or replace each other. A cancelled
+  # scan on main is stored as a failed analysis (a code scanning configuration error),
+  # and GitHub also drops a queued run when a newer one joins the same group.
+  group: codeql-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
