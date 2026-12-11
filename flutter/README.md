@@ -1,3 +1,7 @@
+<p align="center">
+<img src="https://avatars.githubusercontent.com/TodiDigitalServices?s=200" alt="Todi Digital Services" width="120">
+</p>
+
 # wasla
 
 **One API for push notifications on every device.** Wasla picks the right channel at runtime:
