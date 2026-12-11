@@ -13,13 +13,13 @@ for each device.
 ## Install
 
 ```bash
-npm install wasla
+npm install @todiai/wasla
 ```
 
 ## Usage
 
 ```js
-import { Wasla, invalidTokens } from "wasla";
+import { Wasla, invalidTokens } from "@todiai/wasla";
 
 const wasla = new Wasla({
   // Firebase: Project settings > Service accounts > Generate new private key

@@ -30,8 +30,8 @@ and every server SDK accepts it as-is.
 
 | Language | Install | Folder |
 |---|---|---|
-| Node.js | `npm install wasla` | [`server-node/`](server-node/) |
-| PHP (Laravel, Symfony, plain PHP) | `composer require todi/wasla` | [`server-php/`](server-php/) |
+| Node.js | `npm install @todiai/wasla` | [`server-node/`](server-node/) |
+| PHP (Laravel, Symfony, plain PHP) | `composer require todiai/wasla` | [`server-php/`](server-php/) |
 
 ## How it works
 
@@ -45,7 +45,7 @@ Wasla.onOpened.listen((msg) { ... });
 
 ```js
 // On your server (Node.js)
-import { Wasla } from "wasla";
+import { Wasla } from "@todiai/wasla";
 const wasla = new Wasla({ fcm, hms, apns });   // your own credentials
 await wasla.send(device, { title: "Your order arrived", body: "..." });
 ```

@@ -1,4 +1,4 @@
-# todi/wasla (PHP)
+# todiai/wasla (PHP)
 
 **Send push notifications to every device with one call.** Wasla routes each message to Firebase Cloud
 Messaging, Huawei HMS Push Kit or Apple APNs, based on the device the app registered.
@@ -11,7 +11,7 @@ Messaging, Huawei HMS Push Kit or Apple APNs, based on the device the app regist
 ## Install
 
 ```bash
-composer require todi/wasla
+composer require todiai/wasla
 ```
 
 ## Usage

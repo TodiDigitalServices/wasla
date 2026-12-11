@@ -1,5 +1,5 @@
 {
-    "name": "todi/wasla",
+    "name": "todiai/wasla",
     "description": "Send push notifications to Android (FCM), Huawei (Push Kit) and Apple (APNs) devices from one PHP API.",
     "type": "library",
     "license": "Apache-2.0",

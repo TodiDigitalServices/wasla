@@ -9,7 +9,7 @@
 | iPhone / iPad / Mac | APNs, directly (no Firebase needed) |
 
 One Android build works on **Google Play and Huawei AppGallery**. Send from your own server with the
-[`wasla` Node.js SDK](https://www.npmjs.com/package/wasla): no third-party service sits between you and your users.
+[Node.js](https://www.npmjs.com/package/@todiai/wasla) or [PHP](https://packagist.org/packages/todiai/wasla) SDK: no third-party service sits between you and your users.
 
 ## Usage
 
@@ -118,4 +118,4 @@ Without a team and the capability, `Wasla.init()` returns an error saying the ap
 Apache-2.0 · Made by [Todi](https://github.com/TodiDigitalServices). If you ship Wasla, keep the credit from
 [NOTICE](NOTICE) in your app's open-source licenses screen, as the license requires.
 
-Server SDKs: [Node.js](https://www.npmjs.com/package/wasla) and [PHP](https://packagist.org/packages/todi/wasla).
+Server SDKs: [Node.js](https://www.npmjs.com/package/@todiai/wasla) and [PHP](https://packagist.org/packages/todiai/wasla).
