@@ -1,4 +1,8 @@
-# Wasla · واصلة
+<p align="center">
+<img src="https://avatars.githubusercontent.com/TodiDigitalServices?s=200" alt="Todi Digital Services" width="120">
+</p>
+
+# Wasla · 
 
 **One API to deliver push notifications to every device.** Open source, self-hosted, no middleman.
 
