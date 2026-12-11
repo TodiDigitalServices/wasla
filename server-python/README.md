@@ -1,13 +1,33 @@
-# todiai-wasla (Python)
+<p align="center">
+  <img src="https://avatars.githubusercontent.com/TodiDigitalServices?s=200" alt="Todi Digital Services" width="96">
+</p>
 
-**Send push notifications to every device with one call.** Wasla routes each message to Firebase Cloud
+<h1 align="center">Wasla for Python</h1>
+
+<p align="center">
+  <b>Send push notifications to every device with one call.</b>
+</p>
+
+<p align="center">
+  <a href="https://wasla.todiai.com/docs/server/python/"><b>Guide</b></a> ·
+  <a href="https://wasla.todiai.com/docs/"><b>All docs</b></a> ·
+  <a href="https://github.com/TodiDigitalServices/wasla"><b>GitHub</b></a>
+</p>
+
+<p align="center">
+  <a href="https://pypi.org/project/todiai-wasla/"><img src="https://img.shields.io/pypi/v/todiai-wasla?label=pypi" alt="PyPI"></a>
+  <a href="https://github.com/TodiDigitalServices/wasla/actions/workflows/ci.yml"><img src="https://github.com/TodiDigitalServices/wasla/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://github.com/TodiDigitalServices/wasla/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="Apache-2.0"></a>
+</p>
+
+Wasla routes each message to Firebase Cloud
 Messaging, Huawei HMS Push Kit or Apple APNs, based on the device the app registered.
 
 * Self-hosted: your credentials and your users' tokens stay on your server.
 * Async-first (`asyncio`), with a blocking wrapper for sync code. Python 3.9+.
 * Only two dependencies: `httpx` (HTTP/2 for APNs) and `cryptography` (JWT signing).
 * Tells you which tokens are dead, so you can delete them.
-* Same message format as the [Node.js SDK](../server-node/) and the [PHP SDK](../server-php/).
+* Same message format as the [Node.js SDK](https://www.npmjs.com/package/@todiai/wasla) and the [PHP SDK](https://packagist.org/packages/todiai/wasla).
 
 ## Install
 
@@ -103,7 +123,7 @@ In Django (sync views, Celery workers), put the instance in a module such as `my
 `wasla.send_sync(...)`; call `wasla.close_sync()` on shutdown if you need a clean exit. In async views,
 `await wasla.send(...)`.
 
-### Tests
+### Testing your own code
 
 Pass an `httpx` transport to any provider to run without the network:
 
@@ -118,4 +138,30 @@ fcm = FcmProvider(service_account=account, transport=httpx.MockTransport(handler
 pip install -e ".[test]" && python -m pytest
 ```
 
-License: Apache-2.0, see [NOTICE](NOTICE).
+## The rest of Wasla
+
+Every client returns the same registration, `{ provider, token, env? }`, and every server SDK accepts it.
+
+| Package | Install | Docs |
+|---|---|---|
+| Flutter (Android, iOS, macOS) | `flutter pub add wasla` | [Guide](https://wasla.todiai.com/docs/flutter/) |
+| Android (Kotlin, Java) | `com.github.TodiDigitalServices:wasla` on JitPack | [Guide](https://wasla.todiai.com/docs/android/) |
+| iOS and macOS (Swift) | Swift Package: `https://github.com/TodiDigitalServices/wasla` | [Guide](https://wasla.todiai.com/docs/ios/) |
+| Node.js server | `npm install @todiai/wasla` | [Guide](https://wasla.todiai.com/docs/server/node/) |
+| PHP server | `composer require todiai/wasla` | [Guide](https://wasla.todiai.com/docs/server/php/) |
+| Go server | `go get github.com/TodiDigitalServices/wasla/server-go` | [Guide](https://wasla.todiai.com/docs/server/go/) |
+
+## Help
+
+- Questions: [Discussions](https://github.com/TodiDigitalServices/wasla/discussions)
+- Bugs: [open an issue](https://github.com/TodiDigitalServices/wasla/issues/new/choose)
+- Security problems: [report privately](https://github.com/TodiDigitalServices/wasla/security/advisories/new)
+- Changes in each version: [CHANGELOG](https://github.com/TodiDigitalServices/wasla/blob/main/server-python/CHANGELOG.md)
+
+## License
+
+Apache-2.0. If you ship Wasla, keep the credit from the [NOTICE](https://github.com/TodiDigitalServices/wasla/blob/main/server-python/NOTICE) file in your app's open-source licenses screen or documentation, as the license requires.
+
+<p align="center">
+  Built and maintained by <a href="https://todiai.com">Todi Digital Services</a>.
+</p>
