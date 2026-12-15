@@ -10,6 +10,7 @@ import (
 	"os"
 	"strconv"
 	"sync"
+	"time"
 )
 
 const (
@@ -33,6 +34,9 @@ type APNsProvider struct {
 	// ProductionHost and SandboxHost override the APNs hosts (tests, proxies).
 	ProductionHost string
 	SandboxHost    string
+	// Timeout is how long one request may take. Zero uses Config.Timeout, else
+	// 10 seconds; negative means no limit.
+	Timeout time.Duration
 
 	key      crypto.Signer
 	keyID    string
@@ -90,10 +94,18 @@ func (p *APNsProvider) setDefaultClient(c *http.Client) {
 	}
 }
 
+func (p *APNsProvider) setDefaultTimeout(d time.Duration) {
+	if p.Timeout == 0 {
+		p.Timeout = d
+	}
+}
+
 func (p *APNsProvider) client() *http.Client {
 	if p.HTTPClient != nil {
 		return p.HTTPClient
 	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
 	if p.ownClient != nil {
 		return p.ownClient
 	}
@@ -101,9 +113,28 @@ func (p *APNsProvider) client() *http.Client {
 }
 
 func (p *APNsProvider) closeIdle() {
-	if p.ownClient != nil {
-		p.ownClient.CloseIdleConnections()
+	p.mu.Lock()
+	own := p.ownClient
+	p.mu.Unlock()
+	if own != nil {
+		own.CloseIdleConnections()
 	}
+}
+
+// dropConnection runs after a request on used got no answer in time. That
+// usually means the connection is dead (APNs never replies on a half-open
+// socket), so the next request must open a new one. The provider's own client
+// is replaced, unless another request already did that; a client supplied by
+// the caller can only be asked to close its idle connections.
+func (p *APNsProvider) dropConnection(used *http.Client) {
+	p.mu.Lock()
+	if used == p.ownClient {
+		if t, ok := used.Transport.(*http.Transport); ok {
+			p.ownClient = &http.Client{Transport: t.Clone()}
+		}
+	}
+	p.mu.Unlock()
+	used.CloseIdleConnections()
 }
 
 func (p *APNsProvider) providerToken() (string, error) {
@@ -223,10 +254,15 @@ func (p *APNsProvider) Send(ctx context.Context, device Device, msg Message) Res
 	for k, v := range extra {
 		headers[k] = v
 	}
-	status, resHeaders, text, err := post(ctx, p.client(), host+"/3/device/"+device.Token, headers, body)
+	client := p.client()
+	status, resHeaders, text, err := post(ctx, client, requestTimeout(p.Timeout), host+"/3/device/"+device.Token, headers, body)
 	if err != nil {
-		base.Error, base.Detail = "NETWORK_ERROR", err.Error()
-		return base
+		// Only our own time limit says the connection is stalled: a caller
+		// that gave up early says nothing about it.
+		if isTimeout(err) && ctx.Err() == nil {
+			p.dropConnection(client)
+		}
+		return networkFailure(base, err)
 	}
 	base.ID = resHeaders.Get("apns-id")
 	base.Status = status
@@ -251,5 +287,8 @@ func (p *APNsProvider) Send(ctx context.Context, device Device, msg Message) Res
 		base.Detail = "Token rejected. Often a sandbox token sent to production (or the reverse): check Device.Env."
 	}
 	base.InvalidToken = status == http.StatusGone || apnsInvalidReasons[reason]
+	// ExpiredProviderToken: the cached JWT was dropped above, so the next attempt signs a new one.
+	base.Retryable = reason == "ExpiredProviderToken" || retryableStatus(status)
+	base.RetryAfter = parseRetryAfter(resHeaders.Get("Retry-After"))
 	return base
 }

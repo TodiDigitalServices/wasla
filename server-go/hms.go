@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"sync"
+	"time"
 )
 
 const (
@@ -23,6 +24,9 @@ var hmsInvalidTokenCodes = map[string]bool{"80300007": true}
 // hmsAuthCodes mean our OAuth access token was rejected: refresh and retry once.
 var hmsAuthCodes = map[string]bool{"80200001": true, "80200003": true}
 
+// hmsRetryableCodes mean a failure on Huawei's side: the same request can succeed later.
+var hmsRetryableCodes = map[string]bool{"81000001": true}
+
 // HMSProvider sends through Huawei HMS Push Kit, v1 server API (Android-based
 // EMUI / HarmonyOS 2-4 devices). Safe for concurrent use.
 type HMSProvider struct {
@@ -32,6 +36,9 @@ type HMSProvider struct {
 	TokenURL string
 	// APIBase overrides the push API base URL, e.g. for a regional endpoint.
 	APIBase string
+	// Timeout is how long one request (the OAuth token request or the send) may
+	// take. Zero uses Config.Timeout, else 10 seconds; negative means no limit.
+	Timeout time.Duration
 
 	appID     string
 	appSecret string
@@ -62,6 +69,12 @@ func (p *HMSProvider) setDefaultClient(c *http.Client) {
 	}
 }
 
+func (p *HMSProvider) setDefaultTimeout(d time.Duration) {
+	if p.Timeout == 0 {
+		p.Timeout = d
+	}
+}
+
 func (p *HMSProvider) client() *http.Client {
 	if p.HTTPClient != nil {
 		return p.HTTPClient
@@ -84,7 +97,7 @@ func (p *HMSProvider) token(ctx context.Context, force bool) (string, error) {
 		"client_id":     {p.appID},
 		"client_secret": {p.appSecret},
 	}.Encode()
-	tok, err := fetchOAuthToken(ctx, p.client(), tokenURL, form, "HMS")
+	tok, err := fetchOAuthToken(ctx, p.client(), requestTimeout(p.Timeout), tokenURL, form, "HMS")
 	if err != nil {
 		return "", err
 	}
@@ -171,8 +184,7 @@ func (p *HMSProvider) send(ctx context.Context, device Device, msg Message, retr
 	}
 	accessToken, err := p.token(ctx, retried)
 	if err != nil {
-		base.Error, base.Detail = "AUTH_FAILED", err.Error()
-		return base
+		return authFailure(base, err)
 	}
 	req, err := p.buildRequest(device, msg)
 	if err != nil {
@@ -188,17 +200,16 @@ func (p *HMSProvider) send(ctx context.Context, device Device, msg Message, retr
 	if apiBase == "" {
 		apiBase = hmsDefaultAPIBase
 	}
-	status, _, text, err := post(ctx, p.client(), apiBase+"/v1/"+p.appID+"/messages:send",
+	status, header, text, err := post(ctx, p.client(), requestTimeout(p.Timeout), apiBase+"/v1/"+p.appID+"/messages:send",
 		map[string]string{"authorization": "Bearer " + accessToken, "content-type": "application/json;charset=utf-8"},
 		payload)
 	if err != nil {
-		base.Error, base.Detail = "UNEXPECTED_ERROR", err.Error()
-		return base
+		return networkFailure(base, err)
 	}
-	return p.result(ctx, device, msg, retried, base, status, text)
+	return p.result(ctx, device, msg, retried, base, status, header, text)
 }
 
-func (p *HMSProvider) result(ctx context.Context, device Device, msg Message, retried bool, base Result, status int, text []byte) Result {
+func (p *HMSProvider) result(ctx context.Context, device Device, msg Message, retried bool, base Result, status int, header http.Header, text []byte) Result {
 	var res struct {
 		Code      json.RawMessage `json:"code"`
 		Msg       *string         `json:"msg"`
@@ -231,5 +242,7 @@ func (p *HMSProvider) result(ctx context.Context, device Device, msg Message, re
 		base.Detail = string(text)
 	}
 	base.InvalidToken = hmsInvalidTokenCodes[code]
+	base.Retryable = retryableStatus(status) || hmsRetryableCodes[code]
+	base.RetryAfter = parseRetryAfter(header.Get("Retry-After"))
 	return base
 }

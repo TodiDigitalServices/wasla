@@ -90,16 +90,47 @@ clear), `Silent` (data-only, best effort), `Priority` (`wasla.PriorityHigh`|`was
 
 ```go
 type Result struct {
-    Provider     ProviderName // "fcm", "hms" or "apns"
+    Provider     ProviderName  // "fcm", "hms" or "apns"
     Token        string
     OK           bool
-    ID           string // provider message id
-    Status       int    // HTTP status, when there was one
-    Error        string // provider error code or reason
+    ID           string        // provider message id
+    Status       int           // HTTP status, when there was one
+    Error        string        // provider error code or reason
     Detail       string
-    InvalidToken bool   // delete this device
+    InvalidToken bool          // delete this device
+    Retryable    bool          // temporary failure: the same send can succeed later
+    RetryAfter   time.Duration // how long the provider asked to wait, when it said
 }
 ```
+
+In JSON, `RetryAfter` is `retryAfter` in seconds, like in the other Wasla SDKs.
+
+### Timeouts and retries
+
+Every request to FCM, HMS and APNs (their OAuth token requests too) has a time limit, so a stalled
+connection cannot hang `Send` or `SendMany`. A request with no answer in time fails with
+`Error: "TIMEOUT"`; any other connection problem is `"NETWORK_ERROR"`.
+
+Temporary failures have `Retryable: true`: no response, HTTP 429 and 5xx, and a rejected access
+token. `Send` tries these again by itself, waiting for the provider's `Retry-After` when it sent one
+and for a growing delay otherwise. It returns the last result when the tries run out, when `ctx` is
+done, or when the provider asks to wait longer than 30 seconds. If you still see `Retryable`, queue
+the message and send it later.
+
+```go
+w, err := wasla.New(wasla.Config{
+    FCM:        fcm,
+    Timeout:    5 * time.Second,        // default 10s; negative means no limit
+    Retries:    3,                      // default 2 extra tries; negative turns retries off
+    RetryDelay: 200 * time.Millisecond, // default 500ms, doubled on each retry
+})
+```
+
+A provider's own `Timeout` field wins over `Config.Timeout`. The `ctx` you pass to `Send` still
+applies on top.
+
+After a timeout Wasla cannot know whether the push service received the message. In rare cases a
+retried send is delivered twice; set `Retries: -1` if that is worse for you than a lost message.
 
 ### APNs environment
 

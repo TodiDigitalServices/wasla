@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"os"
 	"sync"
+	"time"
 )
 
 const (
@@ -33,6 +34,9 @@ type FCMProvider struct {
 	HTTPClient *http.Client
 	// BaseURL overrides https://fcm.googleapis.com (tests, proxies).
 	BaseURL string
+	// Timeout is how long one request (the OAuth token request or the send) may
+	// take. Zero uses Config.Timeout, else 10 seconds; negative means no limit.
+	Timeout time.Duration
 
 	account ServiceAccount
 	key     crypto.Signer
@@ -93,6 +97,12 @@ func (p *FCMProvider) setDefaultClient(c *http.Client) {
 	}
 }
 
+func (p *FCMProvider) setDefaultTimeout(d time.Duration) {
+	if p.Timeout == 0 {
+		p.Timeout = d
+	}
+}
+
 func (p *FCMProvider) client() *http.Client {
 	if p.HTTPClient != nil {
 		return p.HTTPClient
@@ -132,7 +142,7 @@ func (p *FCMProvider) token(ctx context.Context) (string, error) {
 		"grant_type": {"urn:ietf:params:oauth:grant-type:jwt-bearer"},
 		"assertion":  {assertion},
 	}.Encode()
-	tok, err := fetchOAuthToken(ctx, p.client(), tokenURI, form, "FCM")
+	tok, err := fetchOAuthToken(ctx, p.client(), requestTimeout(p.Timeout), tokenURI, form, "FCM")
 	if err != nil {
 		return "", err
 	}
@@ -234,8 +244,7 @@ func (p *FCMProvider) Send(ctx context.Context, device Device, msg Message) Resu
 	}
 	accessToken, err := p.token(ctx)
 	if err != nil {
-		base.Error, base.Detail = "AUTH_FAILED", err.Error()
-		return base
+		return authFailure(base, err)
 	}
 	payload, err := marshal(p.buildRequest(device, msg))
 	if err != nil {
@@ -246,13 +255,12 @@ func (p *FCMProvider) Send(ctx context.Context, device Device, msg Message) Resu
 	if baseURL == "" {
 		baseURL = fcmDefaultBaseURL
 	}
-	status, _, text, err := post(ctx, p.client(),
+	status, header, text, err := post(ctx, p.client(), requestTimeout(p.Timeout),
 		baseURL+"/v1/projects/"+p.account.ProjectID+"/messages:send",
 		map[string]string{"authorization": "Bearer " + accessToken, "content-type": "application/json"},
 		payload)
 	if err != nil {
-		base.Error, base.Detail = "UNEXPECTED_ERROR", err.Error()
-		return base
+		return networkFailure(base, err)
 	}
 	base.Status = status
 	if status == http.StatusOK {
@@ -296,5 +304,8 @@ func (p *FCMProvider) Send(ctx context.Context, device Device, msg Message) Resu
 		}
 	}
 	base.InvalidToken = base.Error == "UNREGISTERED" || status == http.StatusNotFound
+	// 401: the cached access token was dropped above, so the next attempt signs in again.
+	base.Retryable = status == http.StatusUnauthorized || retryableStatus(status)
+	base.RetryAfter = parseRetryAfter(header.Get("Retry-After"))
 	return base
 }

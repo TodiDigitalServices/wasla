@@ -15,12 +15,31 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
+	"net"
 	"net/http"
+	"strconv"
+	"strings"
 	"time"
 )
 
 // maxBody caps how much of a provider response is read.
 const maxBody = 1 << 20
+
+// defaultTimeout is how long one request to a push service may take.
+const defaultTimeout = 10 * time.Second
+
+// requestTimeout turns a Timeout setting into the limit to apply: zero means
+// the default, negative means no limit (returned as zero).
+func requestTimeout(d time.Duration) time.Duration {
+	if d == 0 {
+		return defaultTimeout
+	}
+	if d < 0 {
+		return 0
+	}
+	return d
+}
 
 // marshal encodes JSON the way the other Wasla SDKs do: Unicode and
 // <, >, & are kept as-is instead of being \u-escaped.
@@ -96,8 +115,15 @@ func parsePrivateKey(pemBytes []byte) (crypto.Signer, error) {
 	return nil, errors.New("cannot parse private key")
 }
 
-// post sends a POST request and returns the status, headers and body.
-func post(ctx context.Context, client *http.Client, url string, headers map[string]string, body []byte) (int, http.Header, []byte, error) {
+// post sends a POST request and returns the status, headers and body. The
+// timeout covers the whole request, including reading the body; zero means no
+// limit. The caller's ctx still applies.
+func post(ctx context.Context, client *http.Client, timeout time.Duration, url string, headers map[string]string, body []byte) (int, http.Header, []byte, error) {
+	if timeout > 0 {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, timeout)
+		defer cancel()
+	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
 	if err != nil {
 		return 0, nil, nil, err
@@ -117,6 +143,88 @@ func post(ctx context.Context, client *http.Client, url string, headers map[stri
 	return res.StatusCode, res.Header, data, nil
 }
 
+// retryableStatus reports HTTP statuses where the same request can succeed later.
+func retryableStatus(status int) bool {
+	switch status {
+	case http.StatusTooManyRequests, http.StatusInternalServerError, http.StatusBadGateway,
+		http.StatusServiceUnavailable, http.StatusGatewayTimeout:
+		return true
+	}
+	return false
+}
+
+// parseRetryAfter reads a Retry-After header: a number of seconds or an HTTP
+// date. It returns zero when the header is missing or cannot be parsed.
+func parseRetryAfter(value string) time.Duration {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return 0
+	}
+	if seconds, err := strconv.ParseFloat(value, 64); err == nil {
+		if math.IsNaN(seconds) || seconds <= 0 {
+			return 0
+		}
+		if seconds > maxRetryAfter.Seconds() {
+			return maxRetryAfter
+		}
+		return time.Duration(seconds * float64(time.Second))
+	}
+	date, err := http.ParseTime(value)
+	if err != nil {
+		return 0
+	}
+	if wait := time.Until(date); wait > 0 {
+		return min(wait, maxRetryAfter)
+	}
+	return 0
+}
+
+// maxRetryAfter caps a parsed Retry-After so a huge value cannot overflow.
+const maxRetryAfter = 365 * 24 * time.Hour
+
+// isTimeout reports whether a request failed because it ran out of time.
+func isTimeout(err error) bool {
+	if errors.Is(err, context.DeadlineExceeded) {
+		return true
+	}
+	var ne net.Error
+	return errors.As(err, &ne) && ne.Timeout()
+}
+
+// networkFailure fills in the result for a request that got no response.
+// Always worth retrying.
+func networkFailure(base Result, err error) Result {
+	base.Error = "NETWORK_ERROR"
+	if isTimeout(err) {
+		base.Error = "TIMEOUT"
+	}
+	base.Detail, base.Retryable = err.Error(), true
+	return base
+}
+
+// oauthError is an OAuth token request that the provider answered with an error status.
+type oauthError struct {
+	label      string
+	status     int
+	body       []byte
+	retryAfter time.Duration
+}
+
+func (e *oauthError) Error() string {
+	return fmt.Sprintf("wasla: %s OAuth failed (%d): %s", e.label, e.status, e.body)
+}
+
+// authFailure fills in the result for a failed OAuth token request. Network
+// failures and 429/5xx are retryable; any other answer from the provider is not.
+func authFailure(base Result, err error) Result {
+	base.Error, base.Detail, base.Retryable = "AUTH_FAILED", err.Error(), true
+	var oauth *oauthError
+	if errors.As(err, &oauth) {
+		base.Retryable, base.RetryAfter = retryableStatus(oauth.status), oauth.retryAfter
+	}
+	return base
+}
+
 // oauthToken is a cached OAuth access token.
 type oauthToken struct {
 	value     string
@@ -128,14 +236,14 @@ func (t *oauthToken) fresh() bool {
 }
 
 // fetchOAuthToken posts a form to an OAuth token endpoint.
-func fetchOAuthToken(ctx context.Context, client *http.Client, url, form, label string) (*oauthToken, error) {
-	status, _, body, err := post(ctx, client, url,
+func fetchOAuthToken(ctx context.Context, client *http.Client, timeout time.Duration, url, form, label string) (*oauthToken, error) {
+	status, header, body, err := post(ctx, client, timeout, url,
 		map[string]string{"content-type": "application/x-www-form-urlencoded"}, []byte(form))
 	if err != nil {
 		return nil, err
 	}
 	if status != http.StatusOK {
-		return nil, fmt.Errorf("wasla: %s OAuth failed (%d): %s", label, status, body)
+		return nil, &oauthError{label: label, status: status, body: body, retryAfter: parseRetryAfter(header.Get("Retry-After"))}
 	}
 	var tok struct {
 		AccessToken string `json:"access_token"`
