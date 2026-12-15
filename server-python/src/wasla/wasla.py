@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import random
 import threading
 from typing import Any, Awaitable, Dict, Iterable, List, Mapping, Optional, Sequence, TypeVar
 
@@ -12,6 +13,9 @@ from .providers.hms import HmsProvider
 from .types import PushProvider, SendResult
 
 T = TypeVar("T")
+
+#: A longer wait than this (from a Retry-After header), in seconds, is left to the caller instead of sleeping.
+MAX_RETRY_WAIT = 30.0
 
 
 class _BackgroundLoop:
@@ -43,6 +47,12 @@ class Wasla:
     :param apns: a :class:`ApnsProvider`.
     :param providers: extra or custom provider implementations (anything with ``name`` and
         ``async send(device, message)``), e.g. test doubles.
+    :param timeout: seconds one request to a push service may take before it fails with
+        ``TIMEOUT``. Default 10; 0 disables the limit. A provider's own ``timeout`` wins.
+    :param retries: how many times a failed send is tried again when the failure is temporary
+        (``retryable``: no response, 429 or 5xx). Default 2; 0 turns retries off.
+    :param retry_delay: base wait before the first retry, in seconds; it doubles on each retry.
+        Default 0.5.
     """
 
     def __init__(
@@ -52,11 +62,19 @@ class Wasla:
         apns: Optional[ApnsProvider] = None,
         *,
         providers: Optional[Iterable[PushProvider]] = None,
+        timeout: Optional[float] = None,
+        retries: int = 2,
+        retry_delay: float = 0.5,
     ) -> None:
+        self._retries = max(0, int(retries))
+        self._retry_delay = max(0.0, float(retry_delay))
         self._providers: Dict[str, Any] = {}
         for provider in (fcm, hms, apns, *(providers or ())):
             if provider is not None:
                 self._providers[provider.name] = provider
+                inherit = getattr(provider, "_inherit_timeout", None)
+                if timeout is not None and inherit is not None:
+                    inherit(timeout)
         if not self._providers:
             raise ValueError("wasla: configure at least one of fcm, hms or apns")
         self._background: Optional[_BackgroundLoop] = None
@@ -68,7 +86,10 @@ class Wasla:
         return list(self._providers)
 
     async def send(self, device: Mapping[str, Any], message: Mapping[str, Any]) -> SendResult:
-        """Send one message to one device: ``{"provider": "fcm"|"hms"|"apns", "token": "...", "env"?: ...}``."""
+        """Send one message to one device: ``{"provider": "fcm"|"hms"|"apns", "token": "...", "env"?: ...}``.
+
+        A temporary failure (``retryable``) is tried again up to ``retries`` times, see :class:`Wasla`.
+        """
         name = str(device.get("provider") or "")
         token = str(device.get("token") or "")
         provider = self._providers.get(name)
@@ -80,12 +101,27 @@ class Wasla:
                 error="PROVIDER_NOT_CONFIGURED",
                 detail=f'No credentials for "{name}". Pass them to Wasla({name}=...).',
             )
-        try:
-            return await provider.send(device, message)
-        except Exception as err:  # noqa: BLE001 - send never raises for delivery problems
-            return SendResult(
-                provider=name, token=token, ok=False, error="UNEXPECTED_ERROR", detail=str(err) or repr(err)
+        attempt = 0
+        while True:
+            try:
+                result: SendResult = await provider.send(device, message)
+            except Exception as err:  # noqa: BLE001 - send never raises for delivery problems
+                return SendResult(
+                    provider=name, token=token, ok=False, error="UNEXPECTED_ERROR", detail=str(err) or repr(err)
+                )
+            # getattr: a custom provider may return its own result type without the newer fields.
+            if result.ok or not getattr(result, "retryable", False) or attempt >= self._retries:
+                return result
+            retry_after = getattr(result, "retry_after", None)
+            wait = (
+                float(retry_after)
+                if retry_after is not None
+                else self._retry_delay * 2**attempt * random.uniform(0.5, 1.0)
             )
+            if wait > MAX_RETRY_WAIT:
+                return result
+            await asyncio.sleep(max(0.0, wait))
+            attempt += 1
 
     async def send_many(
         self, devices: Sequence[Mapping[str, Any]], message: Mapping[str, Any], *, concurrency: int = 50

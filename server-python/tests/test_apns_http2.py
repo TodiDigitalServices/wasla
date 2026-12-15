@@ -21,6 +21,7 @@ class H2Server:
         self.port = self.sock.getsockname()[1]
         self.seen = []
         self.connections = 0
+        self.stall = False  # True: accept requests but never answer
         self._stop = False
         threading.Thread(target=self._accept, daemon=True).start()
 
@@ -65,6 +66,8 @@ class H2Server:
 
     def _respond(self, h2conn, stream_id, headers, body):
         path = headers[":path"]
+        if self.stall:
+            return
         self.seen.append({"path": path, "topic": headers.get("apns-topic"), "body": body.decode("utf-8")})
         if path.endswith("/dead"):
             payload = json.dumps({"reason": "Unregistered"}).encode()
@@ -116,3 +119,34 @@ def test_real_http2_round_trip_through_one_reused_connection():
     assert server.seen[0]["topic"] == "com.todi.demo"
     assert json.loads(server.seen[0]["body"])["aps"]["alert"] == {"title": "مرحبا"}
     assert server.connections == 1, "one HTTP/2 connection is reused for every request"
+
+
+def test_a_stalled_connection_times_out_then_a_new_one_is_opened():
+    server = H2Server()
+    server.stall = True
+    pem, _ = ec_pem()
+    apns = ApnsProvider(
+        pem,
+        "ABC123DEFG",
+        "TEAM123456",
+        "com.todi.demo",
+        hosts={"production": server.url, "sandbox": server.url},
+        timeout=0.2,
+    )
+
+    async def run():
+        first = await apns.send({"provider": "apns", "token": "t"}, {"title": "Hi"})
+        server.stall = False
+        second = await apns.send({"provider": "apns", "token": "t"}, {"title": "Hi"})
+        await apns.close()
+        return first, second
+
+    try:
+        first, second = asyncio.run(run())
+    finally:
+        server.close()
+
+    assert first.error == "TIMEOUT"
+    assert first.retryable is True
+    assert second.ok is True
+    assert server.connections == 2, "the stalled connection was dropped"

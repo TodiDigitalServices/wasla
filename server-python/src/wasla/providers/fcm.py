@@ -28,12 +28,13 @@ def _load_service_account(value: ServiceAccountInput) -> Dict[str, Any]:
     return account
 
 
-class FcmProvider:
+class FcmProvider(_util.TimeoutSetting):
     """Firebase Cloud Messaging, HTTP v1 API. Works for Android tokens and for FCM tokens on iOS.
 
     :param service_account: the parsed service account JSON (dict), the JSON string, or a path to the file.
     :param transport: optional httpx transport (``httpx.MockTransport`` in tests, proxies).
-    :param timeout: request timeout in seconds.
+    :param timeout: seconds one request (push or OAuth) may take before it fails with ``TIMEOUT``.
+        Default 10, or the ``timeout`` given to :class:`~wasla.Wasla`; 0 disables the limit.
     """
 
     name = "fcm"
@@ -43,14 +44,15 @@ class FcmProvider:
         service_account: ServiceAccountInput,
         *,
         transport: Optional[httpx.AsyncBaseTransport] = None,
-        timeout: float = 30.0,
+        timeout: Optional[float] = None,
     ) -> None:
         account = _load_service_account(service_account)
         if not account.get("project_id") or not account.get("client_email") or not account.get("private_key"):
             raise ValueError("wasla: FCM service account needs project_id, client_email and private_key")
         self._account = account
         self._key = _util.load_private_key(account["private_key"])
-        self._http = _util.LoopBoundClient(lambda: httpx.AsyncClient(transport=transport, timeout=timeout))
+        self._timeout = timeout
+        self._http = _util.LoopBoundClient(lambda: httpx.AsyncClient(transport=transport))
         self._access_token: Optional[Tuple[str, int]] = None  # (value, expires_at)
 
     @property
@@ -77,15 +79,17 @@ class FcmProvider:
                 {"iss": self._account["client_email"], "scope": SCOPE, "aud": token_uri, "iat": iat, "exp": iat + 3600},
                 self._key,
             )
-            res = await self._http.client.post(
+            res = await _util.post(
+                self._http.client,
                 token_uri,
                 headers={"content-type": "application/x-www-form-urlencoded"},
                 content=urlencode(
                     {"grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer", "assertion": assertion}
                 ),
+                timeout=self.timeout,
             )
             if res.status_code != 200:
-                raise RuntimeError(f"wasla: FCM OAuth failed ({res.status_code}): {res.text}")
+                raise _util.OAuthError("FCM", res)
             data = res.json()
             self._access_token = (data["access_token"], _util.now_seconds() + int(data["expires_in"]))
             return data["access_token"]
@@ -143,12 +147,18 @@ class FcmProvider:
         try:
             access_token = await self._get_access_token()
         except Exception as err:  # noqa: BLE001 - any auth problem becomes a result
-            return SendResult(provider=self.name, token=token, ok=False, error="AUTH_FAILED", detail=str(err))
-        res = await self._http.client.post(
-            f"{FCM_API}/v1/projects/{self.project_id}/messages:send",
-            headers={"authorization": f"Bearer {access_token}", "content-type": "application/json"},
-            content=_util.dumps(self.build_request(device, message)).encode("utf-8"),
-        )
+            return _util.auth_failure(self.name, token, err)
+        content = _util.dumps(self.build_request(device, message)).encode("utf-8")
+        try:
+            res = await _util.post(
+                self._http.client,
+                f"{FCM_API}/v1/projects/{self.project_id}/messages:send",
+                headers={"authorization": f"Bearer {access_token}", "content-type": "application/json"},
+                content=content,
+                timeout=self.timeout,
+            )
+        except _util.RequestFailed as err:
+            return _util.network_failure(self.name, token, err)
         text = res.text
         if res.status_code == 200:
             data = _util.parse_json(text)
@@ -175,6 +185,9 @@ class FcmProvider:
             error=error,
             detail=detail,
             invalid_token=error == "UNREGISTERED" or res.status_code == 404,
+            # 401: the cached access token was dropped above, so the next attempt signs in again.
+            retryable=res.status_code == 401 or res.status_code in _util.RETRYABLE_STATUSES,
+            retry_after=_util.parse_retry_after(res.headers.get("retry-after")),
         )
 
     async def close(self) -> None:

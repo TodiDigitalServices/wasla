@@ -27,7 +27,7 @@ BAD_DEVICE_TOKEN_DETAIL = (
 )
 
 
-class ApnsProvider:
+class ApnsProvider(_util.TimeoutSetting):
     """Apple Push Notification service over HTTP/2 with token (.p8) authentication.
 
     :param key: the .p8 key: its PEM contents or a path to the file.
@@ -38,6 +38,8 @@ class ApnsProvider:
         production, ``False`` means sandbox.
     :param hosts: override the APNs hosts, e.g. ``{"production": "http://127.0.0.1:8443"}``.
     :param transport: optional httpx transport (``httpx.MockTransport`` in tests, proxies).
+    :param timeout: seconds one request may take before it fails with ``TIMEOUT``.
+        Default 10, or the ``timeout`` given to :class:`~wasla.Wasla`; 0 disables the limit.
     """
 
     name = "apns"
@@ -52,7 +54,7 @@ class ApnsProvider:
         *,
         hosts: Optional[Mapping[str, str]] = None,
         transport: Optional[httpx.AsyncBaseTransport] = None,
-        timeout: float = 30.0,
+        timeout: Optional[float] = None,
     ) -> None:
         if not key or not key_id or not team_id or not bundle_id:
             raise ValueError("wasla: APNs needs key, key_id, team_id and bundle_id")
@@ -66,9 +68,8 @@ class ApnsProvider:
         self.production = production is not False
         self._hosts = {**HOSTS, **(hosts or {})}
         # APNs only speaks HTTP/2: http1=False forces h2 (ALPN on https, prior knowledge on http).
-        self._http = _util.LoopBoundClient(
-            lambda: httpx.AsyncClient(http1=False, http2=True, transport=transport, timeout=timeout)
-        )
+        self._timeout = timeout
+        self._http = _util.LoopBoundClient(lambda: httpx.AsyncClient(http1=False, http2=True, transport=transport))
         self._jwt: Optional[Tuple[str, int]] = None  # (value, issued_at)
 
     def _provider_token(self) -> str:
@@ -116,18 +117,21 @@ class ApnsProvider:
         env = device.get("env") or ("production" if self.production else "sandbox")
         host = self._hosts["sandbox" if env == "sandbox" else "production"]
         request = self.build_request(message)
+        headers = {
+            "authorization": f"bearer {self._provider_token()}",
+            "content-type": "application/json",
+            **request["headers"],
+        }
+        content = _util.dumps(request["payload"]).encode("utf-8")
+        client = self._http.client
         try:
-            res = await self._http.client.post(
-                f"{host}/3/device/{token}",
-                headers={
-                    "authorization": f"bearer {self._provider_token()}",
-                    "content-type": "application/json",
-                    **request["headers"],
-                },
-                content=_util.dumps(request["payload"]).encode("utf-8"),
-            )
-        except Exception as err:  # noqa: BLE001 - connection problems become a result
-            return SendResult(provider=self.name, token=token, ok=False, error="NETWORK_ERROR", detail=str(err) or repr(err))
+            res = await _util.post(client, f"{host}/3/device/{token}", headers=headers, content=content, timeout=self.timeout)
+        except _util.RequestFailed as err:
+            if isinstance(err, _util.RequestTimeout):
+                # No answer in time usually means the connection is dead (APNs never replies on a
+                # half-open socket). Drop it so the next request opens a new connection.
+                await self._http.discard(client)
+            return _util.network_failure(self.name, token, err)
         apns_id = res.headers.get("apns-id")
         if res.status_code == 200:
             return SendResult(provider=self.name, token=token, ok=True, id=apns_id, status=200)
@@ -146,6 +150,9 @@ class ApnsProvider:
             error=reason,
             detail=BAD_DEVICE_TOKEN_DETAIL if reason == "BadDeviceToken" else None,
             invalid_token=res.status_code == 410 or reason in INVALID_REASONS,
+            # ExpiredProviderToken: the cached JWT was dropped above, so the next attempt signs a new one.
+            retryable=reason == "ExpiredProviderToken" or res.status_code in _util.RETRYABLE_STATUSES,
+            retry_after=_util.parse_retry_after(res.headers.get("retry-after")),
         )
 
     async def close(self) -> None:

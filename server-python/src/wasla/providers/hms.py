@@ -17,9 +17,11 @@ DEFAULT_API_BASE = "https://push-api.cloud.huawei.com"
 INVALID_TOKEN_CODES = frozenset({"80300007"})
 #: Codes that mean our OAuth access token was rejected: refresh and retry once.
 AUTH_CODES = frozenset({"80200001", "80200003"})
+#: Codes for a failure on Huawei's side: the same request can succeed later.
+RETRYABLE_CODES = frozenset({"81000001"})
 
 
-class HmsProvider:
+class HmsProvider(_util.TimeoutSetting):
     """Huawei HMS Push Kit, v1 server API (Android-based EMUI / HarmonyOS 2-4 devices).
 
     :param app_id: AppGallery Connect app id (also the OAuth client id).
@@ -27,6 +29,8 @@ class HmsProvider:
     :param token_url: override the OAuth token URL.
     :param api_base: override the push API base URL, e.g. for a regional endpoint.
     :param transport: optional httpx transport (``httpx.MockTransport`` in tests, proxies).
+    :param timeout: seconds one request (push or OAuth) may take before it fails with ``TIMEOUT``.
+        Default 10, or the ``timeout`` given to :class:`~wasla.Wasla`; 0 disables the limit.
     """
 
     name = "hms"
@@ -39,7 +43,7 @@ class HmsProvider:
         token_url: str = DEFAULT_TOKEN_URL,
         api_base: str = DEFAULT_API_BASE,
         transport: Optional[httpx.AsyncBaseTransport] = None,
-        timeout: float = 30.0,
+        timeout: Optional[float] = None,
     ) -> None:
         if not app_id or not app_secret:
             raise ValueError("wasla: HMS needs app_id and app_secret")
@@ -47,7 +51,8 @@ class HmsProvider:
         self._app_secret = str(app_secret)
         self._token_url = token_url
         self._api_base = api_base.rstrip("/")
-        self._http = _util.LoopBoundClient(lambda: httpx.AsyncClient(transport=transport, timeout=timeout))
+        self._timeout = timeout
+        self._http = _util.LoopBoundClient(lambda: httpx.AsyncClient(transport=transport))
         self._access_token: Optional[Tuple[str, int]] = None  # (value, expires_at)
 
     def _cached_token(self, rejected: Optional[str]) -> Optional[str]:
@@ -64,15 +69,17 @@ class HmsProvider:
             cached = self._cached_token(rejected)
             if cached:
                 return cached
-            res = await self._http.client.post(
+            res = await _util.post(
+                self._http.client,
                 self._token_url,
                 headers={"content-type": "application/x-www-form-urlencoded"},
                 content=urlencode(
                     {"grant_type": "client_credentials", "client_id": self.app_id, "client_secret": self._app_secret}
                 ),
+                timeout=self.timeout,
             )
             if res.status_code != 200:
-                raise RuntimeError(f"wasla: HMS OAuth failed ({res.status_code}): {res.text}")
+                raise _util.OAuthError("HMS", res)
             data = res.json()
             self._access_token = (data["access_token"], _util.now_seconds() + int(data["expires_in"]))
             return data["access_token"]
@@ -119,12 +126,18 @@ class HmsProvider:
         try:
             access_token = await self._get_access_token(rejected)
         except Exception as err:  # noqa: BLE001 - any auth problem becomes a result
-            return SendResult(provider=self.name, token=token, ok=False, error="AUTH_FAILED", detail=str(err))
-        res = await self._http.client.post(
-            f"{self._api_base}/v1/{self.app_id}/messages:send",
-            headers={"authorization": f"Bearer {access_token}", "content-type": "application/json;charset=utf-8"},
-            content=_util.dumps(self.build_request(device, message)).encode("utf-8"),
-        )
+            return _util.auth_failure(self.name, token, err)
+        content = _util.dumps(self.build_request(device, message)).encode("utf-8")
+        try:
+            res = await _util.post(
+                self._http.client,
+                f"{self._api_base}/v1/{self.app_id}/messages:send",
+                headers={"authorization": f"Bearer {access_token}", "content-type": "application/json;charset=utf-8"},
+                content=content,
+                timeout=self.timeout,
+            )
+        except _util.RequestFailed as err:
+            return _util.network_failure(self.name, token, err)
         text = res.text
         data = _util.parse_json(text)
         data = data if isinstance(data, dict) else {}
@@ -142,6 +155,8 @@ class HmsProvider:
             error=code,
             detail=data.get("msg") or text,
             invalid_token=code in INVALID_TOKEN_CODES,
+            retryable=res.status_code in _util.RETRYABLE_STATUSES or code in RETRYABLE_CODES,
+            retry_after=_util.parse_retry_after(res.headers.get("retry-after")),
         )
 
     async def close(self) -> None:

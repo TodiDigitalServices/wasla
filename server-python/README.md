@@ -71,8 +71,8 @@ for token in invalid_tokens(results):
 ```
 
 `send` never raises for delivery problems: check `result.ok`, `result.error` and `result.invalid_token`.
-`SendResult` is a dataclass with `provider`, `token`, `ok`, `id`, `status`, `error`, `detail` and
-`invalid_token`.
+`SendResult` is a dataclass with `provider`, `token`, `ok`, `id`, `status`, `error`, `detail`,
+`invalid_token`, `retryable` and `retry_after`.
 
 From sync code (scripts, Django views, Celery tasks) use the blocking variants. They run on a private
 background event loop owned by the `Wasla` instance, so connections and tokens are still reused:
@@ -86,6 +86,31 @@ Credentials can be given as files or as values: `FcmProvider(service_account=...
 string or a parsed `dict`; `ApnsProvider(key=...)` takes a path or the PEM contents of the `.p8` file.
 `ApnsProvider(production=False)` sends to the APNs sandbox by default; a device's `"env": "sandbox"` always
 picks the sandbox host.
+
+### Timeouts and retries
+
+Every request to FCM, HMS and APNs (OAuth token requests included) has a time limit of 10 seconds. A
+request that takes longer fails with `error == "TIMEOUT"`; other connection problems are `"NETWORK_ERROR"`.
+
+A temporary failure is marked `result.retryable`: no response, HTTP 429 or 5xx, or an expired access token.
+`send` tries those again by itself, up to 2 more times, waiting about 0.5 s and then 1 s (or the time the
+provider asked for in `Retry-After`, exposed as `result.retry_after`, in seconds). If the provider asks for
+more than 30 seconds, `send` returns the result instead of waiting. A result that still says `retryable` is
+worth queueing and sending again later.
+
+```python
+wasla = Wasla(
+    fcm=FcmProvider(service_account="firebase.json"),
+    apns=ApnsProvider(..., timeout=5),  # a provider's own timeout wins
+    timeout=10,       # seconds per request; 0 disables the limit
+    retries=2,        # extra attempts; 0 turns retries off
+    retry_delay=0.5,  # seconds before the first retry; doubles each time
+)
+```
+
+A request that times out may still have reached the push service, so a retried send can, in rare cases,
+deliver the same notification twice. Set `retries=0` if that matters more to you than a lost message, or
+give messages a `collapse_key` so a duplicate replaces the first one.
 
 ### Message fields
 

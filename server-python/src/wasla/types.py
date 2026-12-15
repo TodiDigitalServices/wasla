@@ -78,6 +78,12 @@ class SendResult:
     """Human readable error detail."""
     invalid_token: bool = False
     """True when the provider says the token is permanently dead. Delete these devices."""
+    retryable: bool = False
+    """True when the same send can succeed later: no response (network error, timeout), rate
+    limiting (429) or a provider outage (5xx). ``Wasla.send`` already retries these; when you
+    still see it, queue the message and try again later."""
+    retry_after: Optional[float] = None
+    """Seconds the provider asked to wait before the next attempt (its Retry-After header)."""
 
 
 @runtime_checkable
