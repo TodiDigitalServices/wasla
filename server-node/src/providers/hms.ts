@@ -1,3 +1,4 @@
+import { DEFAULT_TIMEOUT, OAuthError, authFailure, networkFailure, request, retryableStatus, type HttpResponse } from "../http.ts";
 import { nowSeconds } from "../jwt.ts";
 import type { Device, FetchLike, Message, PushProvider, SendResult } from "../types.ts";
 
@@ -10,6 +11,8 @@ export interface HmsOptions {
   tokenUrl?: string;
   /** Override the push API base URL, e.g. for a regional endpoint. */
   apiBase?: string;
+  /** Milliseconds one request may take. Default 10000; 0 disables the limit. */
+  timeout?: number;
   fetch?: FetchLike;
 }
 
@@ -20,12 +23,15 @@ const DEFAULT_API_BASE = "https://push-api.cloud.huawei.com";
 const INVALID_TOKEN_CODES = new Set(["80300007"]);
 /** Codes that mean our OAuth access token was rejected: refresh and retry once. */
 const AUTH_CODES = new Set(["80200001", "80200003"]);
+/** Codes for a failure on Huawei's side: the same request can succeed later. */
+const RETRYABLE_CODES = new Set(["81000001"]);
 
 /** Huawei HMS Push Kit, v1 server API (Android-based EMUI / HarmonyOS 2-4 devices). */
 export class HmsProvider implements PushProvider {
   readonly name = "hms" as const;
   private readonly options: HmsOptions;
   private readonly fetch: FetchLike;
+  private readonly timeout: number;
   private accessToken?: { value: string; expiresAt: number };
 
   constructor(options: HmsOptions) {
@@ -33,6 +39,7 @@ export class HmsProvider implements PushProvider {
       throw new Error("wasla: HMS needs appId and appSecret");
     }
     this.options = options;
+    this.timeout = options.timeout ?? DEFAULT_TIMEOUT;
     this.fetch = options.fetch ?? (globalThis.fetch as unknown as FetchLike);
   }
 
@@ -40,20 +47,22 @@ export class HmsProvider implements PushProvider {
     if (!force && this.accessToken && this.accessToken.expiresAt - 60 > nowSeconds()) {
       return this.accessToken.value;
     }
-    const res = await this.fetch(this.options.tokenUrl ?? DEFAULT_TOKEN_URL, {
-      method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({
-        grant_type: "client_credentials",
-        client_id: this.options.appId,
-        client_secret: this.options.appSecret,
-      }).toString(),
-    });
-    const text = await res.text();
-    if (res.status !== 200) {
-      throw new Error(`wasla: HMS OAuth failed (${res.status}): ${text}`);
-    }
-    const json = JSON.parse(text) as { access_token: string; expires_in: number };
+    const res = await request(
+      this.fetch,
+      this.options.tokenUrl ?? DEFAULT_TOKEN_URL,
+      {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          grant_type: "client_credentials",
+          client_id: this.options.appId,
+          client_secret: this.options.appSecret,
+        }).toString(),
+      },
+      this.timeout,
+    );
+    if (res.status !== 200) throw new OAuthError("HMS", res);
+    const json = JSON.parse(res.text) as { access_token: string; expires_in: number };
     this.accessToken = { value: json.access_token, expiresAt: nowSeconds() + json.expires_in };
     return json.access_token;
   }
@@ -93,18 +102,28 @@ export class HmsProvider implements PushProvider {
     try {
       accessToken = await this.getAccessToken(retried);
     } catch (err) {
-      return { ...base, ok: false, invalidToken: false, error: "AUTH_FAILED", detail: String(err) };
+      return { ...base, ...authFailure(err) };
     }
     const apiBase = this.options.apiBase ?? DEFAULT_API_BASE;
-    const res = await this.fetch(`${apiBase}/v1/${this.options.appId}/messages:send`, {
-      method: "POST",
-      headers: {
-        authorization: `Bearer ${accessToken}`,
-        "content-type": "application/json;charset=utf-8",
-      },
-      body: JSON.stringify(this.buildRequest(device, message)),
-    });
-    const text = await res.text();
+    let res: HttpResponse;
+    try {
+      res = await request(
+        this.fetch,
+        `${apiBase}/v1/${this.options.appId}/messages:send`,
+        {
+          method: "POST",
+          headers: {
+            authorization: `Bearer ${accessToken}`,
+            "content-type": "application/json;charset=utf-8",
+          },
+          body: JSON.stringify(this.buildRequest(device, message)),
+        },
+        this.timeout,
+      );
+    } catch (err) {
+      return { ...base, ...networkFailure(err) };
+    }
+    const text = res.text;
     let json: { code?: string; msg?: string; requestId?: string } = {};
     try {
       json = JSON.parse(text);
@@ -126,6 +145,8 @@ export class HmsProvider implements PushProvider {
       error: code,
       detail: json.msg ?? text,
       invalidToken: INVALID_TOKEN_CODES.has(code),
+      retryable: retryableStatus(res.status) || RETRYABLE_CODES.has(code),
+      retryAfter: res.retryAfter,
     };
   }
 }

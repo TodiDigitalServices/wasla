@@ -9,7 +9,24 @@ export interface WaslaOptions {
   apns?: ApnsOptions;
   /** Bring your own provider implementation (or a test double). */
   providers?: PushProvider[];
+  /**
+   * Milliseconds one request to a push service may take before it fails with `TIMEOUT`.
+   * Default 10000; 0 disables the limit. A provider's own `timeout` option wins.
+   */
+  timeout?: number;
+  /**
+   * How many times a failed send is tried again when the failure is temporary
+   * (`retryable`: no response, 429 or 5xx). Default 2; 0 turns retries off.
+   */
+  retries?: number;
+  /** Base wait before the first retry, in milliseconds; it doubles on each retry. Default 500. */
+  retryDelay?: number;
 }
+
+/** A longer wait than this (from a Retry-After header) is left to the caller instead of sleeping. */
+const MAX_RETRY_WAIT = 30_000;
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 export interface SendManyOptions {
   /** How many requests run at once. Default 50. */
@@ -22,11 +39,16 @@ export interface SendManyOptions {
  */
 export class Wasla {
   private readonly providers = new Map<Provider, PushProvider>();
+  private readonly retries: number;
+  private readonly retryDelay: number;
 
   constructor(options: WaslaOptions) {
-    if (options.fcm) this.register(new FcmProvider(options.fcm));
-    if (options.hms) this.register(new HmsProvider(options.hms));
-    if (options.apns) this.register(new ApnsProvider(options.apns));
+    const { timeout } = options;
+    this.retries = Math.max(0, options.retries ?? 2);
+    this.retryDelay = Math.max(0, options.retryDelay ?? 500);
+    if (options.fcm) this.register(new FcmProvider({ timeout, ...options.fcm }));
+    if (options.hms) this.register(new HmsProvider({ timeout, ...options.hms }));
+    if (options.apns) this.register(new ApnsProvider({ timeout, ...options.apns }));
     for (const p of options.providers ?? []) this.register(p);
     if (this.providers.size === 0) {
       throw new Error("wasla: configure at least one of fcm, hms or apns");
@@ -54,17 +76,27 @@ export class Wasla {
         detail: `No credentials for "${device.provider}". Pass them to new Wasla({ ${device.provider}: ... }).`,
       };
     }
-    try {
-      return await provider.send(device, message);
-    } catch (err) {
-      return {
-        ok: false,
-        provider: device.provider,
-        token: device.token,
-        invalidToken: false,
-        error: "UNEXPECTED_ERROR",
-        detail: String(err),
-      };
+    for (let attempt = 0; ; attempt++) {
+      let result: SendResult;
+      try {
+        result = await provider.send(device, message);
+      } catch (err) {
+        return {
+          ok: false,
+          provider: device.provider,
+          token: device.token,
+          invalidToken: false,
+          error: "UNEXPECTED_ERROR",
+          detail: String(err),
+        };
+      }
+      if (result.ok || !result.retryable || attempt >= this.retries) return result;
+      const wait =
+        result.retryAfter !== undefined
+          ? result.retryAfter * 1000
+          : this.retryDelay * 2 ** attempt * (0.5 + Math.random() / 2);
+      if (wait > MAX_RETRY_WAIT) return result;
+      await sleep(wait);
     }
   }
 

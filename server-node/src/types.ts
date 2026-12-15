@@ -58,13 +58,21 @@ export interface SendResult {
   invalidToken: boolean;
   /** HTTP status returned by the provider, when there was one. */
   status?: number;
+  /**
+   * True when the same send can succeed later: no response (network error, timeout),
+   * rate limiting (429) or a provider outage (5xx). `Wasla.send` already retries these;
+   * when you still see it, queue the message and try again later.
+   */
+  retryable?: boolean;
+  /** Seconds the provider asked to wait before the next attempt (its Retry-After header). */
+  retryAfter?: number;
 }
 
 /** Minimal fetch signature, so tests and custom HTTP stacks can be injected. */
 export type FetchLike = (
   url: string,
-  init: { method: string; headers: Record<string, string>; body: string },
-) => Promise<{ status: number; text(): Promise<string> }>;
+  init: { method: string; headers: Record<string, string>; body: string; signal?: AbortSignal },
+) => Promise<{ status: number; text(): Promise<string>; headers?: { get(name: string): string | null } }>;
 
 export interface PushProvider {
   readonly name: Provider;

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { connect, type ClientHttp2Session } from "node:http2";
 import { createPrivateKey, type KeyObject } from "node:crypto";
+import { DEFAULT_TIMEOUT, TimeoutError, networkFailure, parseRetryAfter, retryableStatus, withTimeout } from "../http.ts";
 import { nowSeconds, signJwt } from "../jwt.ts";
 import type { Device, Message, PushProvider, SendResult } from "../types.ts";
 
@@ -15,6 +16,8 @@ export interface ApnsOptions {
   bundleId: string;
   /** Default environment for devices that do not say. Defaults to true (production). */
   production?: boolean;
+  /** Milliseconds one request may take. Default 10000; 0 disables the limit. */
+  timeout?: number;
   /** Inject a transport (tests, proxies). Defaults to a pooled HTTP/2 connection per environment. */
   transport?: ApnsTransport;
   /** Override the APNs hosts (e.g. a local mock server). */
@@ -46,17 +49,25 @@ class Http2Pool {
   private sessions = new Map<string, ClientHttp2Session>();
   private readonly hosts: { production: string; sandbox: string };
 
-  constructor(hosts: { production?: string; sandbox?: string } = {}) {
+  private readonly timeout: number;
+
+  constructor(hosts: { production?: string; sandbox?: string } = {}, timeout = DEFAULT_TIMEOUT) {
     this.hosts = { ...HOSTS, ...hosts };
+    this.timeout = timeout;
   }
 
   private session(env: "sandbox" | "production"): ClientHttp2Session {
     const existing = this.sessions.get(env);
     if (existing && !existing.closed && !existing.destroyed) return existing;
     const session = connect(this.hosts[env]);
-    session.on("error", () => this.sessions.delete(env));
-    session.on("goaway", () => this.sessions.delete(env));
-    session.on("close", () => this.sessions.delete(env));
+    // Forget this session only while it is still the current one: a late "close" from an
+    // old session must not drop the connection that replaced it.
+    const forget = () => {
+      if (this.sessions.get(env) === session) this.sessions.delete(env);
+    };
+    session.on("error", forget);
+    session.on("goaway", forget);
+    session.on("close", forget);
     session.unref();
     this.sessions.set(env, session);
     return session;
@@ -69,17 +80,31 @@ class Http2Pool {
       const req = session.request({ ":method": "POST", ":path": path, ...headers });
       let data = "";
       let responseHeaders: Record<string, string | string[] | undefined> = {};
+      let settled = false;
+      const settle = (finish: () => void) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        session.unref();
+        finish();
+      };
+      // No answer in time usually means the connection is dead (APNs never replies on a
+      // half-open socket). Drop the session so the next request opens a new connection.
+      const timer =
+        this.timeout > 0
+          ? setTimeout(() => {
+              settle(() => reject(new TimeoutError(this.timeout)));
+              if (this.sessions.get(env) === session) this.sessions.delete(env);
+              session.destroy();
+            }, this.timeout)
+          : undefined;
       req.setEncoding("utf8");
       req.on("response", (h) => (responseHeaders = h as typeof responseHeaders));
       req.on("data", (chunk: string) => (data += chunk));
-      req.on("end", () => {
-        session.unref();
-        resolve({ status: Number(responseHeaders[":status"]), headers: responseHeaders, body: data });
-      });
-      req.on("error", (err) => {
-        session.unref();
-        reject(err);
-      });
+      req.on("end", () =>
+        settle(() => resolve({ status: Number(responseHeaders[":status"]), headers: responseHeaders, body: data })),
+      );
+      req.on("error", (err) => settle(() => reject(err)));
       req.end(body);
     });
 
@@ -105,10 +130,12 @@ export class ApnsProvider implements PushProvider {
     this.options = options;
     const pem = options.key.includes("BEGIN PRIVATE KEY") ? options.key : readFileSync(options.key, "utf8");
     this.key = createPrivateKey(pem);
+    const timeout = options.timeout ?? DEFAULT_TIMEOUT;
     if (options.transport) {
-      this.transport = options.transport;
+      const { transport } = options;
+      this.transport = (...args) => withTimeout(transport(...args), timeout);
     } else {
-      this.pool = new Http2Pool(options.hosts);
+      this.pool = new Http2Pool(options.hosts, timeout);
       this.transport = this.pool.request;
     }
   }
@@ -168,7 +195,7 @@ export class ApnsProvider implements PushProvider {
         JSON.stringify(payload),
       );
     } catch (err) {
-      return { ...base, ok: false, invalidToken: false, error: "NETWORK_ERROR", detail: String(err) };
+      return { ...base, ...networkFailure(err) };
     }
     const apnsId = res.headers["apns-id"];
     const id = Array.isArray(apnsId) ? apnsId[0] : apnsId;
@@ -192,6 +219,9 @@ export class ApnsProvider implements PushProvider {
           : undefined,
       id,
       invalidToken: res.status === 410 || INVALID_REASONS.has(reason),
+      // ExpiredProviderToken: the cached JWT was dropped above, so the next attempt signs a new one.
+      retryable: reason === "ExpiredProviderToken" || retryableStatus(res.status),
+      retryAfter: parseRetryAfter(res.headers["retry-after"]),
     };
   }
 

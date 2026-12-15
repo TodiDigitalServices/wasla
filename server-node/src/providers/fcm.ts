@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { DEFAULT_TIMEOUT, OAuthError, authFailure, networkFailure, request, retryableStatus, type HttpResponse } from "../http.ts";
 import { nowSeconds, signJwt } from "../jwt.ts";
 import type { Device, FetchLike, Message, PushProvider, SendResult } from "../types.ts";
 
@@ -12,6 +13,8 @@ export interface ServiceAccount {
 export interface FcmOptions {
   /** The Firebase service account: the parsed JSON, the JSON string, or a path to the file. */
   serviceAccount: ServiceAccount | string;
+  /** Milliseconds one request may take. Default 10000; 0 disables the limit. */
+  timeout?: number;
   fetch?: FetchLike;
 }
 
@@ -29,9 +32,11 @@ export class FcmProvider implements PushProvider {
   readonly name = "fcm" as const;
   private readonly account: ServiceAccount;
   private readonly fetch: FetchLike;
+  private readonly timeout: number;
   private accessToken?: { value: string; expiresAt: number };
 
   constructor(options: FcmOptions) {
+    this.timeout = options.timeout ?? DEFAULT_TIMEOUT;
     this.account = loadServiceAccount(options.serviceAccount);
     if (!this.account.project_id || !this.account.client_email || !this.account.private_key) {
       throw new Error("wasla: FCM service account needs project_id, client_email and private_key");
@@ -50,19 +55,21 @@ export class FcmProvider implements PushProvider {
       { iss: this.account.client_email, scope: SCOPE, aud: tokenUri, iat, exp: iat + 3600 },
       this.account.private_key,
     );
-    const res = await this.fetch(tokenUri, {
-      method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({
-        grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
-        assertion,
-      }).toString(),
-    });
-    const text = await res.text();
-    if (res.status !== 200) {
-      throw new Error(`wasla: FCM OAuth failed (${res.status}): ${text}`);
-    }
-    const json = JSON.parse(text) as { access_token: string; expires_in: number };
+    const res = await request(
+      this.fetch,
+      tokenUri,
+      {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+          assertion,
+        }).toString(),
+      },
+      this.timeout,
+    );
+    if (res.status !== 200) throw new OAuthError("FCM", res);
+    const json = JSON.parse(res.text) as { access_token: string; expires_in: number };
     this.accessToken = { value: json.access_token, expiresAt: nowSeconds() + json.expires_in };
     return json.access_token;
   }
@@ -113,17 +120,24 @@ export class FcmProvider implements PushProvider {
     try {
       accessToken = await this.getAccessToken();
     } catch (err) {
-      return { ...base, ok: false, invalidToken: false, error: "AUTH_FAILED", detail: String(err) };
+      return { ...base, ...authFailure(err) };
     }
-    const res = await this.fetch(
-      `https://fcm.googleapis.com/v1/projects/${this.account.project_id}/messages:send`,
-      {
-        method: "POST",
-        headers: { authorization: `Bearer ${accessToken}`, "content-type": "application/json" },
-        body: JSON.stringify(this.buildRequest(device, message)),
-      },
-    );
-    const text = await res.text();
+    let res: HttpResponse;
+    try {
+      res = await request(
+        this.fetch,
+        `https://fcm.googleapis.com/v1/projects/${this.account.project_id}/messages:send`,
+        {
+          method: "POST",
+          headers: { authorization: `Bearer ${accessToken}`, "content-type": "application/json" },
+          body: JSON.stringify(this.buildRequest(device, message)),
+        },
+        this.timeout,
+      );
+    } catch (err) {
+      return { ...base, ...networkFailure(err) };
+    }
+    const text = res.text;
     if (res.status === 200) {
       const json = JSON.parse(text) as { name?: string };
       return { ...base, ok: true, invalidToken: false, id: json.name, status: 200 };
@@ -147,6 +161,9 @@ export class FcmProvider implements PushProvider {
       error,
       detail,
       invalidToken: error === "UNREGISTERED" || res.status === 404,
+      // 401: the cached access token was dropped above, so the next attempt signs in again.
+      retryable: res.status === 401 || retryableStatus(res.status),
+      retryAfter: res.retryAfter,
     };
   }
 }
