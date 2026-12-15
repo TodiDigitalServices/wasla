@@ -5,10 +5,9 @@ declare(strict_types=1);
 namespace Todi\Wasla\Provider;
 
 use InvalidArgumentException;
-use RuntimeException;
 use Throwable;
-use Todi\Wasla\Http\CurlHttpClient;
 use Todi\Wasla\Http\HttpClient;
+use Todi\Wasla\Http\Transport;
 use Todi\Wasla\SendResult;
 
 /** Huawei HMS Push Kit, v1 server API (Android-based EMUI / HarmonyOS 2-4 devices). */
@@ -20,22 +19,28 @@ final class HmsProvider implements PushProvider
     private const INVALID_TOKEN_CODES = ['80300007'];
     /** Codes that mean our OAuth access token was rejected: refresh and retry once. */
     private const AUTH_CODES = ['80200001', '80200003'];
+    /** Codes for a failure on Huawei's side: the same request can succeed later. */
+    private const RETRYABLE_CODES = ['81000001'];
 
-    private HttpClient $http;
+    private Transport $http;
     private ?string $accessToken = null;
     private int $accessTokenExpiresAt = 0;
 
+    /**
+     * @param ?float $timeout seconds one request may take. Default 10; 0 disables the limit. Not used with your own $http, which sets its own limit.
+     */
     public function __construct(
         private readonly string $appId,
         private readonly string $appSecret,
         ?HttpClient $http = null,
         private readonly string $tokenUrl = self::DEFAULT_TOKEN_URL,
         private readonly string $apiBase = self::DEFAULT_API_BASE,
+        ?float $timeout = null,
     ) {
         if ($appId === '' || $appSecret === '') {
             throw new InvalidArgumentException('wasla: HMS needs appId and appSecret');
         }
-        $this->http = $http ?? new CurlHttpClient();
+        $this->http = new Transport($http, $timeout);
     }
 
     public function name(): string
@@ -43,19 +48,26 @@ final class HmsProvider implements PushProvider
         return 'hms';
     }
 
+    /**
+     * Sets the time limit used when this provider was not given its own. Called by Wasla.
+     *
+     * @internal
+     */
+    public function defaultTimeout(float $seconds): void
+    {
+        $this->http->defaultTimeout($seconds);
+    }
+
     private function accessToken(bool $force): string
     {
         if (!$force && $this->accessToken !== null && $this->accessTokenExpiresAt - 60 > time()) {
             return $this->accessToken;
         }
-        $res = $this->http->post($this->tokenUrl, ['content-type' => 'application/x-www-form-urlencoded'], http_build_query([
+        $res = $this->http->postForToken('HMS', $this->tokenUrl, [
             'grant_type' => 'client_credentials',
             'client_id' => $this->appId,
             'client_secret' => $this->appSecret,
-        ]));
-        if ($res->status !== 200) {
-            throw new RuntimeException("wasla: HMS OAuth failed ({$res->status}): {$res->body}");
-        }
+        ]);
         $json = json_decode($res->body, true, 512, JSON_THROW_ON_ERROR);
         $this->accessToken = $json['access_token'];
         $this->accessTokenExpiresAt = time() + (int) $json['expires_in'];
@@ -112,13 +124,18 @@ final class HmsProvider implements PushProvider
         try {
             $accessToken = $this->accessToken($retried);
         } catch (Throwable $e) {
-            return SendResult::failure('hms', $device['token'], 'AUTH_FAILED', $e->getMessage());
+            return Transport::authFailure('hms', $device['token'], $e);
         }
-        $res = $this->http->post(
-            "{$this->apiBase}/v1/{$this->appId}/messages:send",
-            ['authorization' => "Bearer {$accessToken}", 'content-type' => 'application/json;charset=utf-8'],
-            json_encode($this->buildRequest($device, $message), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-        );
+        $body = json_encode($this->buildRequest($device, $message), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        try {
+            $res = $this->http->post(
+                "{$this->apiBase}/v1/{$this->appId}/messages:send",
+                ['authorization' => "Bearer {$accessToken}", 'content-type' => 'application/json;charset=utf-8'],
+                $body,
+            );
+        } catch (Throwable $e) {
+            return Transport::networkFailure('hms', $device['token'], $e);
+        }
         $json = json_decode($res->body, true);
         $json = is_array($json) ? $json : [];
         $code = isset($json['code']) ? (string) $json['code'] : "HTTP_{$res->status}";
@@ -129,6 +146,15 @@ final class HmsProvider implements PushProvider
             $this->accessToken = null;
             return $this->send($device, $message, true);
         }
-        return SendResult::failure('hms', $device['token'], $code, $json['msg'] ?? $res->body, $res->status, in_array($code, self::INVALID_TOKEN_CODES, true));
+        return SendResult::failure(
+            'hms',
+            $device['token'],
+            $code,
+            $json['msg'] ?? $res->body,
+            $res->status,
+            in_array($code, self::INVALID_TOKEN_CODES, true),
+            Transport::retryableStatus($res->status) || in_array($code, self::RETRYABLE_CODES, true),
+            Transport::retryAfter($res),
+        );
     }
 }

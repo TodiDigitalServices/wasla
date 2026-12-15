@@ -6,8 +6,8 @@ namespace Todi\Wasla\Provider;
 
 use InvalidArgumentException;
 use Throwable;
-use Todi\Wasla\Http\CurlHttpClient;
 use Todi\Wasla\Http\HttpClient;
+use Todi\Wasla\Http\Transport;
 use Todi\Wasla\Jwt;
 use Todi\Wasla\SendResult;
 
@@ -22,7 +22,7 @@ final class ApnsProvider implements PushProvider
     private const INVALID_REASONS = ['Unregistered', 'ExpiredToken'];
 
     private string $key;
-    private HttpClient $http;
+    private Transport $http;
     private ?string $jwt = null;
     private int $jwtIssuedAt = 0;
     /** @var array{production: string, sandbox: string} */
@@ -32,6 +32,7 @@ final class ApnsProvider implements PushProvider
      * @param string $key the .p8 key: its PEM contents or a path to the file
      * @param bool $production default environment for devices that do not say
      * @param array{production?: string, sandbox?: string} $hosts override the APNs hosts (tests, proxies)
+     * @param ?float $timeout seconds one request may take. Default 10; 0 disables the limit. Not used with your own $http, which sets its own limit.
      */
     public function __construct(
         string $key,
@@ -41,18 +42,29 @@ final class ApnsProvider implements PushProvider
         private readonly bool $production = true,
         ?HttpClient $http = null,
         array $hosts = [],
+        ?float $timeout = null,
     ) {
         if ($key === '' || $keyId === '' || $teamId === '' || $bundleId === '') {
             throw new InvalidArgumentException('wasla: APNs needs key, keyId, teamId and bundleId');
         }
         $this->key = str_contains($key, 'BEGIN PRIVATE KEY') ? $key : (string) file_get_contents($key);
-        $this->http = $http ?? new CurlHttpClient();
+        $this->http = new Transport($http, $timeout);
         $this->hosts = array_merge(self::HOSTS, $hosts);
     }
 
     public function name(): string
     {
         return 'apns';
+    }
+
+    /**
+     * Sets the time limit used when this provider was not given its own. Called by Wasla.
+     *
+     * @internal
+     */
+    public function defaultTimeout(float $seconds): void
+    {
+        $this->http->defaultTimeout($seconds);
     }
 
     /** Apple wants the token reused for 20-60 minutes; refresh at 50. */
@@ -117,15 +129,12 @@ final class ApnsProvider implements PushProvider
     {
         $env = $device['env'] ?? ($this->production ? 'production' : 'sandbox');
         $request = $this->buildRequest($message);
+        $headers = ['authorization' => 'bearer ' . $this->providerToken(), 'content-type' => 'application/json'] + $request['headers'];
+        $body = json_encode($request['payload'], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         try {
-            $res = $this->http->post(
-                $this->hosts[$env === 'sandbox' ? 'sandbox' : 'production'] . '/3/device/' . $device['token'],
-                ['authorization' => 'bearer ' . $this->providerToken(), 'content-type' => 'application/json'] + $request['headers'],
-                json_encode($request['payload'], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-                true,
-            );
+            $res = $this->http->post($this->hosts[$env === 'sandbox' ? 'sandbox' : 'production'] . '/3/device/' . $device['token'], $headers, $body, true);
         } catch (Throwable $e) {
-            return SendResult::failure('apns', $device['token'], 'NETWORK_ERROR', $e->getMessage());
+            return Transport::networkFailure('apns', $device['token'], $e);
         }
         $id = $res->headers['apns-id'] ?? null;
         if ($res->status === 200) {
@@ -145,6 +154,9 @@ final class ApnsProvider implements PushProvider
             $reason === 'BadDeviceToken' ? 'Token rejected. Often a sandbox token sent to production (or the reverse): check the device env.' : null,
             $res->status === 410 || in_array($reason, self::INVALID_REASONS, true),
             $res->status,
+            // ExpiredProviderToken: the cached JWT was dropped above, so the next attempt signs a new one.
+            $reason === 'ExpiredProviderToken' || Transport::retryableStatus($res->status),
+            Transport::retryAfter($res),
         );
     }
 }

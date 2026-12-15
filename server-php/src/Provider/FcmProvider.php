@@ -5,10 +5,9 @@ declare(strict_types=1);
 namespace Todi\Wasla\Provider;
 
 use InvalidArgumentException;
-use RuntimeException;
 use Throwable;
-use Todi\Wasla\Http\CurlHttpClient;
 use Todi\Wasla\Http\HttpClient;
+use Todi\Wasla\Http\Transport;
 use Todi\Wasla\Jwt;
 use Todi\Wasla\SendResult;
 
@@ -20,14 +19,15 @@ final class FcmProvider implements PushProvider
 
     /** @var array{project_id: string, client_email: string, private_key: string, token_uri?: string} */
     private array $account;
-    private HttpClient $http;
+    private Transport $http;
     private ?string $accessToken = null;
     private int $accessTokenExpiresAt = 0;
 
     /**
      * @param array<string, string>|string $serviceAccount the parsed JSON, the JSON string, or a path to the file
+     * @param ?float $timeout seconds one request may take. Default 10; 0 disables the limit. Not used with your own $http, which sets its own limit.
      */
-    public function __construct(array|string $serviceAccount, ?HttpClient $http = null)
+    public function __construct(array|string $serviceAccount, ?HttpClient $http = null, ?float $timeout = null)
     {
         if (is_string($serviceAccount)) {
             $json = str_starts_with(ltrim($serviceAccount), '{') ? $serviceAccount : (string) file_get_contents($serviceAccount);
@@ -37,12 +37,22 @@ final class FcmProvider implements PushProvider
             throw new InvalidArgumentException('wasla: FCM service account needs project_id, client_email and private_key');
         }
         $this->account = $serviceAccount;
-        $this->http = $http ?? new CurlHttpClient();
+        $this->http = new Transport($http, $timeout);
     }
 
     public function name(): string
     {
         return 'fcm';
+    }
+
+    /**
+     * Sets the time limit used when this provider was not given its own. Called by Wasla.
+     *
+     * @internal
+     */
+    public function defaultTimeout(float $seconds): void
+    {
+        $this->http->defaultTimeout($seconds);
     }
 
     private function accessToken(): string
@@ -57,13 +67,10 @@ final class FcmProvider implements PushProvider
             ['iss' => $this->account['client_email'], 'scope' => self::SCOPE, 'aud' => $tokenUri, 'iat' => $iat, 'exp' => $iat + 3600],
             $this->account['private_key'],
         );
-        $res = $this->http->post($tokenUri, ['content-type' => 'application/x-www-form-urlencoded'], http_build_query([
+        $res = $this->http->postForToken('FCM', $tokenUri, [
             'grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer',
             'assertion' => $assertion,
-        ]));
-        if ($res->status !== 200) {
-            throw new RuntimeException("wasla: FCM OAuth failed ({$res->status}): {$res->body}");
-        }
+        ]);
         $json = json_decode($res->body, true, 512, JSON_THROW_ON_ERROR);
         $this->accessToken = $json['access_token'];
         $this->accessTokenExpiresAt = time() + (int) $json['expires_in'];
@@ -141,13 +148,18 @@ final class FcmProvider implements PushProvider
         try {
             $accessToken = $this->accessToken();
         } catch (Throwable $e) {
-            return SendResult::failure('fcm', $device['token'], 'AUTH_FAILED', $e->getMessage());
+            return Transport::authFailure('fcm', $device['token'], $e);
         }
-        $res = $this->http->post(
-            "https://fcm.googleapis.com/v1/projects/{$this->account['project_id']}/messages:send",
-            ['authorization' => "Bearer {$accessToken}", 'content-type' => 'application/json'],
-            json_encode($this->buildRequest($device, $message), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-        );
+        $body = json_encode($this->buildRequest($device, $message), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        try {
+            $res = $this->http->post(
+                "https://fcm.googleapis.com/v1/projects/{$this->account['project_id']}/messages:send",
+                ['authorization' => "Bearer {$accessToken}", 'content-type' => 'application/json'],
+                $body,
+            );
+        } catch (Throwable $e) {
+            return Transport::networkFailure('fcm', $device['token'], $e);
+        }
         if ($res->status === 200) {
             $json = json_decode($res->body, true);
             return new SendResult(true, 'fcm', $device['token'], $json['name'] ?? null, status: 200);
@@ -170,6 +182,16 @@ final class FcmProvider implements PushProvider
             }
             $detail = $json['error']['message'] ?? $detail;
         }
-        return SendResult::failure('fcm', $device['token'], $error, $detail, $res->status, $error === 'UNREGISTERED' || $res->status === 404);
+        return SendResult::failure(
+            'fcm',
+            $device['token'],
+            $error,
+            $detail,
+            $res->status,
+            $error === 'UNREGISTERED' || $res->status === 404,
+            // 401: the cached access token was dropped above, so the next attempt signs in again.
+            $res->status === 401 || Transport::retryableStatus($res->status),
+            Transport::retryAfter($res),
+        );
     }
 }

@@ -66,6 +66,36 @@ foreach (Wasla::invalidTokens($results) as $token) { /* delete */ }
 
 `send` never throws for delivery problems: check `$result->ok`, `$result->error` and `$result->invalidToken`.
 
+### Timeouts and retries
+
+Every request to FCM, Huawei and APNs has a time limit of 10 seconds. A send that fails for a temporary
+reason (no response, a timeout, HTTP 429 or 5xx) is tried again up to 2 more times: the wait starts at
+about 500 ms and doubles, and a `Retry-After` header from the provider is used instead when there is one.
+Change any of this by name, after the providers:
+
+```php
+$wasla = new Wasla(
+    fcm: new FcmProvider('/secure/firebase-service-account.json'),
+    timeout: 5,       // seconds per request; 0 = no limit
+    retries: 0,       // extra attempts; 0 = never retry
+    retryDelay: 250,  // milliseconds before the first retry
+);
+```
+
+A provider can have its own limit, `new FcmProvider($account, timeout: 3)`, which wins. If you pass your
+own HTTP client to a provider, that client sets the limit.
+
+When a send still fails, `$result->retryable` says whether trying later can work, and `$result->retryAfter`
+is the number of seconds the provider asked for (Wasla does not sleep longer than 30 seconds itself: it
+returns the result). `$result->error` is `TIMEOUT` when there was no answer in time and `NETWORK_ERROR`
+for other connection failures.
+
+A request that timed out may still have reached the provider, so in rare cases a retried send is
+delivered twice. Set a `collapseKey` so the second copy replaces the first, or use `retries: 0`.
+
+`sendMany` sends one device after the other, so waits add up: in a queue worker this is fine, in a web
+request keep batches small or lower `timeout` and `retries`.
+
 ### Message fields
 
 `title`, `body`, `data` (string values), `image`, `sound`, `badge`, `silent` (data-only, best effort),
