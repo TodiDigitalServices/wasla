@@ -97,13 +97,37 @@ Configure only the providers you use. A device whose provider is not configured 
 `send` never throws for delivery problems. It resolves to:
 
 ```ts
-{ ok: boolean; provider; token; id?; error?; detail?; status?; invalidToken: boolean }
+{ ok: boolean; provider; token; id?; error?; detail?; status?; invalidToken: boolean; retryable?: boolean; retryAfter?: number }
 ```
 
 `invalidToken` is `true` only when the provider says the token is gone for good
 (FCM `UNREGISTERED`, APNs `410 Unregistered`, HMS `80300007`).
 APNs `BadDeviceToken` usually means a sandbox token was sent to production (or the reverse), so it is reported but not
 marked invalid: check that you stored `env` from the app.
+
+## Timeouts and retries
+
+Every request to a push service has a time limit, so one stalled connection cannot hang `send` or `sendMany`.
+A send that fails for a temporary reason is tried again before you get the result.
+
+```js
+const wasla = new Wasla({
+  fcm: { serviceAccount: "./firebase-service-account.json" },
+  timeout: 10_000,   // ms per request. Default 10000; 0 turns the limit off
+  retries: 2,        // extra attempts for temporary failures. Default 2; 0 turns retries off
+  retryDelay: 500,   // ms before the first retry, doubled on each one. Default 500
+});
+```
+
+A result is `retryable` when there was no response (`TIMEOUT`, `NETWORK_ERROR`), the provider is rate limiting (429)
+or it is down (5xx). When the provider sends a `Retry-After` header, Wasla waits that long, and `retryAfter` holds it
+in seconds. A wait longer than 30 seconds is left to you: the result comes back with `retryable: true`.
+
+If a result is still `retryable` after the retries, the message was not accepted: put it on your queue and send it
+again later. Do not delete the device.
+
+A request that timed out may have reached the provider, so in rare cases a retry delivers the same notification
+twice. Set `collapseKey` if that matters, or `retries: 0` to send at most once.
 
 ## The rest of Wasla
 

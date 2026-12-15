@@ -17,12 +17,19 @@ import com.google.firebase.FirebaseApp
  * from being treated as Huawei. Re-evaluated on every call; nothing is cached.
  */
 internal object ProviderDetector {
-    fun detect(context: Context): WaslaProvider {
-        if (googleUsable(context) && firebaseConfigured(context)) return WaslaProvider.FCM
-        if (huaweiFamily(Build.MANUFACTURER, Build.BRAND) && hmsLinked() && HmsSupport.isAvailable(context)) {
-            return WaslaProvider.HMS
-        }
-        return WaslaProvider.NONE
+    fun detect(context: Context): WaslaProvider = choose(
+        google = { googleUsable(context) && firebaseConfigured(context) },
+        huawei = { huaweiFamily(Build.MANUFACTURER, Build.BRAND) && hmsLinked() && HmsSupport.isAvailable(context) },
+    )
+
+    /**
+     * The decision itself, without Android. Google wins when both channels work,
+     * and the Huawei check does not run at all on a device where Google works.
+     */
+    fun choose(google: () -> Boolean, huawei: () -> Boolean): WaslaProvider = when {
+        google() -> WaslaProvider.FCM
+        huawei() -> WaslaProvider.HMS
+        else -> WaslaProvider.NONE
     }
 
     fun googleUsable(context: Context): Boolean = try {

@@ -32,4 +32,35 @@ class WaslaTest {
     fun hmsNotLinkedWithoutPushKit() {
         assertFalse(ProviderDetector.hmsLinked())
     }
+
+    @Test
+    fun googleWinsWhenBothChannelsWork() {
+        assertEquals(WaslaProvider.FCM, ProviderDetector.choose(google = { true }, huawei = { true }))
+        assertEquals(WaslaProvider.FCM, ProviderDetector.choose(google = { true }, huawei = { false }))
+    }
+
+    @Test
+    fun huaweiIsUsedOnlyWithoutGoogle() {
+        assertEquals(WaslaProvider.HMS, ProviderDetector.choose(google = { false }, huawei = { true }))
+    }
+
+    @Test
+    fun noChannelGivesNone() {
+        assertEquals(WaslaProvider.NONE, ProviderDetector.choose(google = { false }, huawei = { false }))
+    }
+
+    @Test
+    fun huaweiCheckDoesNotRunWhenGoogleWorks() {
+        var huaweiChecked = false
+        ProviderDetector.choose(google = { true }, huawei = { huaweiChecked = true; true })
+        assertFalse(huaweiChecked)
+    }
+
+    @Test
+    fun huaweiFamilyIgnoresCaseAndSurroundingText() {
+        assertTrue(ProviderDetector.huaweiFamily("Huawei Technologies Co., Ltd.", null))
+        assertTrue(ProviderDetector.huaweiFamily(null, "Honor"))
+        assertFalse(ProviderDetector.huaweiFamily("", ""))
+        assertFalse(ProviderDetector.huaweiFamily("Google", "google"))
+    }
 }
