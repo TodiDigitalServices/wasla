@@ -45,7 +45,7 @@ dependencies {
     api("com.google.firebase:firebase-messaging:26.0.3")
     implementation("com.google.android.gms:play-services-base:18.11.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.11.0")
 
     // Optional: the app opts in to Huawei by adding com.huawei.hms:push itself.
     compileOnly("com.huawei.hms:push:6.13.0.302")
